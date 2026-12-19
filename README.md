@@ -1,0 +1,66 @@
+# Rob Run – Gem/Sælg-hjælper
+
+Viser live på din anden skærm, hvilke items i din vault du skal **gemme** til Collection Table (grøn) og markeret med en grøn ramme. Alt andet er umarkeret.
+
+## Sådan virker det (og hvorfor det er sikkert)
+- Programmet tager billeder af din skærm ligesom OBS eller Discord-skærmdeling.
+- Det åbner **aldrig** spillets filer, læser ikke spillets hukommelse og sender ingen taster eller klik til spillet.
+- Vinduet vises på din **anden skærm**, ikke oven på spillet.
+
+## Første gang
+1. Installer Python fra https://www.python.org/downloads/ og sæt flueben i **"Add python.exe to PATH"**.
+2. Dobbeltklik på `app\start.bat`. Første gang tager det et minut at installere det nødvendige.
+
+## Brug
+- Spil på din venstre skærm. Programmet kører skjult i baggrunden og kigger kun på skærmen 10 gange i sekundet.
+- Når du åbner din vault eller inventory, dukker videovinduet op på din anden skærm (uden at tage fokus fra spillet). Når du lukker den igen, forsvinder vinduet efter et øjeblik.
+- Luk programmet med **Q** (mens vinduet er fremme) eller dobbeltklik på `app\stop.bat`.
+- Åbn vaulten. Det du skal **gemme**, får en grøn ramme. Alt andet er umarkeret.
+- Øverst til venstre står fps (videoens hastighed) og optagelsens hastighed.
+- Taster i videovinduet: **S** = vælg sets, **E** = editor, **F** = vis/skjul fps, **Q** = luk.
+- Items, programmet har set før, huskes (fil: `app/seen_cache.json`), så de vises øjeblikkeligt.
+
+## Ret selv (uden at kode)
+**Klik på et felt i videoen**, hvis programmet tager fejl eller ikke kender et item. Så åbner et lille vindue med feltet forstørret:
+- **Det er dette item (gem)**: vælg det rigtige item i listen (søg ved at skrive). Ikonet gemmes, og feltet genkendes rigtigt fra nu af. Sådan lærer du programmet ny grafik efter en opdatering.
+- **Ikke collectable (marker aldrig)**: feltet bliver aldrig markeret igen.
+- **Nyt item ...**: opret et nyt item og vælg hvilke sets det er med i.
+
+**Tast E** åbner editoren:
+- Sets: nyt set, omdøb, slet, kasse (Basis/Rare/Unique) og værdi.
+- Items i et set: tilføj (eksisterende eller nyt), fjern, antal, omdøb.
+- **Egne ikoner**: se og slet de ikoner, du har lært programmet.
+- **Nulstil til standard** sletter dine set-rettelser.
+
+Alt gemmes med det samme i mappen `mine_rettelser`, og programmet indlæser det selv efter et sekund. Mappen bliver ikke overskrevet, når du pakker en ny version ud.
+
+Bemærk: når du klikker i videovinduet, får det fokus. Klik tilbage i spillet bagefter.
+
+## Hvor hurtig kan videoen blive?
+- Optagelsen bruger Windows' Desktop Duplication (via `dxcam`, samme teknik som OBS). Den kan levere 144-240 fps ved 1080p.
+- Videoen kan aldrig vises hurtigere end din anden skærms opdateringshastighed (Hz). En 60 Hz-skærm viser max 60 fps, en 144 Hz-skærm max 144.
+- Standard-loftet er 144 fps (`max_fps` i config.json). Højere fps koster lidt CPU/GPU, som spillet også bruger, så hold øje med din spil-fps.
+- Hvis `dxcam` ikke kan installeres, bruges en langsommere metode (ca. 30-60 fps). Der står "dxcam" eller "mss" ved fps-tælleren.
+
+## Indstillinger (`app/config.json`, laves automatisk når du gemmer sets)
+- `game_monitor`: `"auto"` = skærmen længst til venstre. Ellers 1, 2, ...
+- `window_monitor`: `"auto"` = den anden skærm.
+- `max_fps`: loft for videoen (standard 144). Sæt det til din anden skærms Hz.
+- `recognize_per_second`: hvor tit vaulten tjekkes (standard 15). Videoen påvirkes ikke.
+
+## Ting at vide
+- **Kun det du skal gemme bliver markeret med grønt.** Alt andet er umarkeret.
+- Våben, ammo, granater, armor, medicin, decoders, nøgler, værktøj, dokumenter, kontanter og guldbarrer markeres **ikke** (de bliver ikke foreslået solgt). Kategorierne kommer fra ROB RUN Wiki (474 items).
+- Efter seneste opdatering har nogle items fået ny grafik. Alcohol, Carabiner Set, Electronics, Costume Jewelry, ALON GIA Necklace og SUGI Earrings er tilføjet. Car Parts, Weapon Parts og Medications mangler stadig: klik på dem i videoen, når du har dem, og vælg det rigtige navn.
+- Stak-tal som "0/10" eller "x3" forstyrrer ikke genkendelsen. Collection Table-skærmen bliver markeret på samme måde som vaulten.
+- Data: 34 sets og 108 items fra MetaForge, kategorier og ikoner for alle andre items fra ROB RUN Wiki (hentet 19. december 2026).
+
+## Filer
+- `app/app.py` – live-videoen
+- `app/sets_dialog.py` – vinduet til at vælge sets (tast S)
+- `app/editor.py` – editoren (tast E)
+- `app/item_dialog.py` – rettevinduet (klik på et felt)
+- `mine_rettelser/` – dine egne rettelser og ikoner (laves automatisk)
+- `app/recognizer.py` – genkendelsen
+- `app/test_screenshot.py` – test på et gemt billede: `python test_screenshot.py billede.png ud.png`
+- `data/collections.json`, `data/icons/`, `data/custom_icons/` – item-data og ikoner

@@ -1,0 +1,9 @@
+screenshots/
+*.zip
+mine_rettelser/
+__pycache__/
+app/config.json
+app/seen_cache.json
+dist/
+build/out/
+.venv/

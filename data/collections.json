@@ -1,0 +1,1724 @@
+{
+ "source": "https://metaforge.app/rob-run/collections",
+ "fetched": "2026-12-19",
+ "sets": [
+  {
+   "id": 0,
+   "crate": "Unique Collection Crate",
+   "crate_value": 500000,
+   "items": [
+    {
+     "slug": "nightfall-collectible-knife",
+     "qty": 1
+    },
+    {
+     "slug": "skydragon-lighter",
+     "qty": 1
+    },
+    {
+     "slug": "duchee-perfume",
+     "qty": 1
+    }
+   ],
+   "name": "Nightfall Collectible Knife + SkyDragon Lighter + DUCHEE Perfume"
+  },
+  {
+   "id": 1,
+   "crate": "Unique Collection Crate",
+   "crate_value": 500000,
+   "items": [
+    {
+     "slug": "high-precision-stove",
+     "qty": 1
+    },
+    {
+     "slug": "jokers-choice-deck",
+     "qty": 1
+    },
+    {
+     "slug": "refined-gunpowder-kit",
+     "qty": 1
+    }
+   ],
+   "name": "High-precision Stove + Joker's Choice Deck + Refined Gunpowder Kit"
+  },
+  {
+   "id": 2,
+   "crate": "Unique Collection Crate",
+   "crate_value": 500000,
+   "items": [
+    {
+     "slug": "mask-comic-book",
+     "qty": 1
+    },
+    {
+     "slug": "penarai-necklace",
+     "qty": 1
+    },
+    {
+     "slug": "royal-motors-emblem",
+     "qty": 1
+    }
+   ],
+   "name": "MASK Comic Book + PENARAI Necklace + Royal Motors Emblem"
+  },
+  {
+   "id": 3,
+   "crate": "Unique Collection Crate",
+   "crate_value": 500000,
+   "items": [
+    {
+     "slug": "premium-car-compressor",
+     "qty": 1
+    },
+    {
+     "slug": "tuver-phone",
+     "qty": 1
+    },
+    {
+     "slug": "modern-tactical-binoculars",
+     "qty": 1
+    }
+   ],
+   "name": "Premium Car Compressor + Tuver Phone + Modern Tactical Binoculars"
+  },
+  {
+   "id": 4,
+   "crate": "Unique Collection Crate",
+   "crate_value": 500000,
+   "items": [
+    {
+     "slug": "collectitoy-x-ta",
+     "qty": 1
+    },
+    {
+     "slug": "premium-dashcam",
+     "qty": 1
+    },
+    {
+     "slug": "eason-mckinley-card",
+     "qty": 1
+    }
+   ],
+   "name": "CollectiToy x TA + Premium Dashcam + Eason McKinley Card"
+  },
+  {
+   "id": 5,
+   "crate": "Unique Collection Crate",
+   "crate_value": 500000,
+   "items": [
+    {
+     "slug": "krystal-authority-bottle",
+     "qty": 1
+    },
+    {
+     "slug": "polex-watch",
+     "qty": 1
+    },
+    {
+     "slug": "playgirl-condoms",
+     "qty": 1
+    }
+   ],
+   "name": "Krystal Authority Bottle + POLEX Watch + Playgirl Condoms"
+  },
+  {
+   "id": 6,
+   "crate": "Unique Collection Crate",
+   "crate_value": 500000,
+   "items": [
+    {
+     "slug": "beat-head-headphones",
+     "qty": 1
+    },
+    {
+     "slug": "tactical-carabiner",
+     "qty": 1
+    },
+    {
+     "slug": "drone-controller",
+     "qty": 1
+    }
+   ],
+   "name": "Beat Head Headphones + Tactical Carabiner + Drone Controller"
+  },
+  {
+   "id": 7,
+   "crate": "Unique Collection Crate",
+   "crate_value": 500000,
+   "items": [
+    {
+     "slug": "pd-station-laptop",
+     "qty": 1
+    },
+    {
+     "slug": "pit-bull-bobblehead",
+     "qty": 1
+    },
+    {
+     "slug": "pride-ring",
+     "qty": 1
+    }
+   ],
+   "name": "PD STATION Laptop + Pit Bull Bobblehead + PRIDE Ring"
+  },
+  {
+   "id": 8,
+   "crate": "Unique Collection Crate",
+   "crate_value": 500000,
+   "items": [
+    {
+     "slug": "dental-loupes",
+     "qty": 1
+    },
+    {
+     "slug": "synthetic-gun-grease",
+     "qty": 1
+    },
+    {
+     "slug": "collectible-multitool",
+     "qty": 1
+    }
+   ],
+   "name": "Dental Loupes + Synthetic Gun Grease + Collectible Multitool"
+  },
+  {
+   "id": 9,
+   "crate": "Unique Collection Crate",
+   "crate_value": 500000,
+   "items": [
+    {
+     "slug": "opaline-magazine",
+     "qty": 1
+    },
+    {
+     "slug": "amina-earrings",
+     "qty": 1
+    },
+    {
+     "slug": "cosmetic-ampule",
+     "qty": 1
+    }
+   ],
+   "name": "OPALINE Magazine + AMINA Earrings + Cosmetic Ampule"
+  },
+  {
+   "id": 10,
+   "crate": "Rare Collection Crate",
+   "crate_value": 150000,
+   "items": [
+    {
+     "slug": "deity-statue",
+     "qty": 1
+    },
+    {
+     "slug": "car-perfume",
+     "qty": 1
+    },
+    {
+     "slug": "racer-keychain",
+     "qty": 1
+    }
+   ],
+   "name": "Deity Statue + Car Perfume + Racer Keychain"
+  },
+  {
+   "id": 11,
+   "crate": "Rare Collection Crate",
+   "crate_value": 150000,
+   "items": [
+    {
+     "slug": "professional-gun-cleaning-kit",
+     "qty": 1
+    },
+    {
+     "slug": "professional-gun-grease",
+     "qty": 1
+    },
+    {
+     "slug": "ballistic-chronograph",
+     "qty": 1
+    }
+   ],
+   "name": "Professional Gun Cleaning Kit + Professional Gun Grease + Ballistic Chronograph"
+  },
+  {
+   "id": 12,
+   "crate": "Rare Collection Crate",
+   "crate_value": 150000,
+   "items": [
+    {
+     "slug": "digital-soul-comic-book",
+     "qty": 1
+    },
+    {
+     "slug": "lacrocas-perfume",
+     "qty": 1
+    },
+    {
+     "slug": "zipit-condoms",
+     "qty": 1
+    }
+   ],
+   "name": "DIGITAL SOUL Comic Book + LACROCAS Perfume + Zipit Condoms"
+  },
+  {
+   "id": 13,
+   "crate": "Rare Collection Crate",
+   "crate_value": 150000,
+   "items": [
+    {
+     "slug": "deity-statue",
+     "qty": 1
+    },
+    {
+     "slug": "vial-with-liquid",
+     "qty": 1
+    },
+    {
+     "slug": "glucometer",
+     "qty": 1
+    }
+   ],
+   "name": "Deity Statue + Vial With Liquid + Glucometer"
+  },
+  {
+   "id": 14,
+   "crate": "Rare Collection Crate",
+   "crate_value": 150000,
+   "items": [
+    {
+     "slug": "cyber-collectible-knife",
+     "qty": 1
+    },
+    {
+     "slug": "standard-gunpowder-kit",
+     "qty": 1
+    },
+    {
+     "slug": "reinforced-carabiner",
+     "qty": 1
+    }
+   ],
+   "name": "Cyber Collectible Knife + Standard Gunpowder Kit + Reinforced Carabiner"
+  },
+  {
+   "id": 15,
+   "crate": "Rare Collection Crate",
+   "crate_value": 150000,
+   "items": [
+    {
+     "slug": "collectitoy-3-figure",
+     "qty": 1
+    },
+    {
+     "slug": "old-huba-cigars",
+     "qty": 1
+    },
+    {
+     "slug": "mystic-card-chronicles-deck",
+     "qty": 1
+    }
+   ],
+   "name": "CollectiToy #3 Figure + Old Huba Cigars + Mystic Card Chronicles Deck"
+  },
+  {
+   "id": 16,
+   "crate": "Rare Collection Crate",
+   "crate_value": 150000,
+   "items": [
+    {
+     "slug": "steering-wheel",
+     "qty": 1
+    },
+    {
+     "slug": "dashcam",
+     "qty": 1
+    },
+    {
+     "slug": "hubrid-laptop",
+     "qty": 1
+    }
+   ],
+   "name": "Steering Wheel + Dashcam + HUBRID Laptop"
+  },
+  {
+   "id": 17,
+   "crate": "Rare Collection Crate",
+   "crate_value": 150000,
+   "items": [
+    {
+     "slug": "eclipse-bottle",
+     "qty": 1
+    },
+    {
+     "slug": "penarai-watch",
+     "qty": 1
+    },
+    {
+     "slug": "refier-necklace",
+     "qty": 1
+    }
+   ],
+   "name": "Eclipse Bottle + PENARAI Watch + REFIER Necklace"
+  },
+  {
+   "id": 18,
+   "crate": "Rare Collection Crate",
+   "crate_value": 150000,
+   "items": [
+    {
+     "slug": "ztx-console",
+     "qty": 1
+    },
+    {
+     "slug": "ds-max-headphones",
+     "qty": 1
+    },
+    {
+     "slug": "maffi-ring",
+     "qty": 1
+    }
+   ],
+   "name": "ZTX Console + DS MAX Headphones + MAFFI Ring"
+  },
+  {
+   "id": 19,
+   "crate": "Rare Collection Crate",
+   "crate_value": 150000,
+   "items": [
+    {
+     "slug": "old-pocket-bottle",
+     "qty": 4
+    },
+    {
+     "slug": "premium-multitool",
+     "qty": 1
+    },
+    {
+     "slug": "redolive-lighter",
+     "qty": 2
+    }
+   ],
+   "name": "Old Pocket Bottle + Premium Multitool + RedOlive Lighter"
+  },
+  {
+   "id": 20,
+   "crate": "Collection Crate",
+   "crate_value": 50000,
+   "items": [
+    {
+     "slug": "vial-with-supplements",
+     "qty": 1
+    },
+    {
+     "slug": "vial-with-vaccine",
+     "qty": 1
+    },
+    {
+     "slug": "ophthalmoscope",
+     "qty": 1
+    },
+    {
+     "slug": "medications",
+     "qty": 10
+    }
+   ],
+   "name": "Vial With Supplements + Vial With Vaccine + Ophthalmoscope"
+  },
+  {
+   "id": 21,
+   "crate": "Collection Crate",
+   "crate_value": 50000,
+   "items": [
+    {
+     "slug": "thermometer",
+     "qty": 1
+    },
+    {
+     "slug": "vial-with-illegal-drug",
+     "qty": 1
+    },
+    {
+     "slug": "burex-condoms",
+     "qty": 1
+    },
+    {
+     "slug": "medications",
+     "qty": 10
+    }
+   ],
+   "name": "Thermometer + Vial With Illegal Drug + Burex Condoms"
+  },
+  {
+   "id": 22,
+   "crate": "Collection Crate",
+   "crate_value": 50000,
+   "items": [
+    {
+     "slug": "electronics",
+     "qty": 10
+    },
+    {
+     "slug": "air-p-laptop",
+     "qty": 1
+    },
+    {
+     "slug": "g-flow-smartphone",
+     "qty": 1
+    },
+    {
+     "slug": "airheads-headphones",
+     "qty": 1
+    }
+   ],
+   "name": "Electronics + AIR-P Laptop + G-FLOW Smartphone"
+  },
+  {
+   "id": 23,
+   "crate": "Collection Crate",
+   "crate_value": 50000,
+   "items": [
+    {
+     "slug": "spark-plugs",
+     "qty": 1
+    },
+    {
+     "slug": "car-headlight",
+     "qty": 1
+    },
+    {
+     "slug": "dw-04",
+     "qty": 1
+    },
+    {
+     "slug": "car-parts",
+     "qty": 10
+    }
+   ],
+   "name": "Spark Plugs + Car Headlight + DW-04"
+  },
+  {
+   "id": 24,
+   "crate": "Collection Crate",
+   "crate_value": 50000,
+   "items": [
+    {
+     "slug": "cheap-car-stereo",
+     "qty": 1
+    },
+    {
+     "slug": "affordable-dashcam",
+     "qty": 1
+    },
+    {
+     "slug": "hanging-dice",
+     "qty": 1
+    },
+    {
+     "slug": "car-parts",
+     "qty": 10
+    }
+   ],
+   "name": "Cheap Car Stereo + Affordable Dashcam + Hanging Dice"
+  },
+  {
+   "id": 25,
+   "crate": "Collection Crate",
+   "crate_value": 50000,
+   "items": [
+    {
+     "slug": "black-pirate-bottle",
+     "qty": 1
+    },
+    {
+     "slug": "severka-bottle",
+     "qty": 1
+    },
+    {
+     "slug": "happy-forester-bottle",
+     "qty": 1
+    },
+    {
+     "slug": "alcohol",
+     "qty": 10
+    }
+   ],
+   "name": "Black Pirate Bottle + Severka Bottle + Happy Forester Bottle"
+  },
+  {
+   "id": 26,
+   "crate": "Collection Crate",
+   "crate_value": 50000,
+   "items": [
+    {
+     "slug": "fine-wine-bottle",
+     "qty": 1
+    },
+    {
+     "slug": "diamond-breeze-bottle",
+     "qty": 1
+    },
+    {
+     "slug": "omega-bottle",
+     "qty": 1
+    },
+    {
+     "slug": "alcohol",
+     "qty": 10
+    }
+   ],
+   "name": "Fine Wine Bottle + Diamond Breeze Bottle + Omega Bottle"
+  },
+  {
+   "id": 27,
+   "crate": "Collection Crate",
+   "crate_value": 50000,
+   "items": [
+    {
+     "slug": "carabiner-set",
+     "qty": 10
+    },
+    {
+     "slug": "camping-stove",
+     "qty": 1
+    },
+    {
+     "slug": "snap-snap-lighter",
+     "qty": 1
+    },
+    {
+     "slug": "steel-carabiner",
+     "qty": 1
+    }
+   ],
+   "name": "Carabiner Set + Camping Stove + Snap-Snap Lighter"
+  },
+  {
+   "id": 28,
+   "crate": "Collection Crate",
+   "crate_value": 50000,
+   "items": [
+    {
+     "slug": "electronics",
+     "qty": 10
+    },
+    {
+     "slug": "key-ten-do-console",
+     "qty": 1
+    },
+    {
+     "slug": "ms-mic-headphones",
+     "qty": 1
+    },
+    {
+     "slug": "d-max-smartphone",
+     "qty": 1
+    }
+   ],
+   "name": "Electronics + Key-Ten-Do Console + MS MIC Headphones"
+  },
+  {
+   "id": 29,
+   "crate": "Collection Crate",
+   "crate_value": 50000,
+   "items": [
+    {
+     "slug": "gun-cleaning-kit",
+     "qty": 1
+    },
+    {
+     "slug": "gun-grease",
+     "qty": 1
+    },
+    {
+     "slug": "basic-gunpowder-kit",
+     "qty": 1
+    },
+    {
+     "slug": "weapon-parts",
+     "qty": 10
+    }
+   ],
+   "name": "Gun Cleaning Kit + Gun Grease + Basic Gunpowder Kit"
+  },
+  {
+   "id": 30,
+   "crate": "Collection Crate",
+   "crate_value": 50000,
+   "items": [
+    {
+     "slug": "gyroscope",
+     "qty": 1
+    },
+    {
+     "slug": "modern-compass",
+     "qty": 1
+    },
+    {
+     "slug": "imperial-collectible-knife",
+     "qty": 1
+    },
+    {
+     "slug": "weapon-parts",
+     "qty": 10
+    }
+   ],
+   "name": "Gyroscope + Modern Compass + Imperial Collectible Knife"
+  },
+  {
+   "id": 31,
+   "crate": "Collection Crate",
+   "crate_value": 50000,
+   "items": [
+    {
+     "slug": "field-ration",
+     "qty": 1
+    },
+    {
+     "slug": "laser-rangefinder",
+     "qty": 1
+    },
+    {
+     "slug": "binoculars",
+     "qty": 1
+    },
+    {
+     "slug": "carabiner-set",
+     "qty": 10
+    }
+   ],
+   "name": "Field Ration + Laser Rangefinder + Binoculars"
+  },
+  {
+   "id": 32,
+   "crate": "Collection Crate",
+   "crate_value": 50000,
+   "items": [
+    {
+     "slug": "sugi-earrings",
+     "qty": 1
+    },
+    {
+     "slug": "pegiuet-watch",
+     "qty": 1
+    },
+    {
+     "slug": "chipardi-necklace",
+     "qty": 1
+    },
+    {
+     "slug": "costume-jewelry",
+     "qty": 10
+    }
+   ],
+   "name": "SUGI Earrings + PEGIUET Watch + CHIPARDI Necklace"
+  },
+  {
+   "id": 33,
+   "crate": "Collection Crate",
+   "crate_value": 50000,
+   "items": [
+    {
+     "slug": "maffi-earrings",
+     "qty": 1
+    },
+    {
+     "slug": "alon-gia-ring",
+     "qty": 1
+    },
+    {
+     "slug": "alon-gia-necklace",
+     "qty": 1
+    },
+    {
+     "slug": "costume-jewelry",
+     "qty": 10
+    }
+   ],
+   "name": "MAFFI Earrings + ALON GIA Ring + ALON GIA Necklace"
+  }
+ ],
+ "items": [
+  {
+   "slug": "affordable-dashcam",
+   "icon": "car_device_1",
+   "icon_url": "https://static.metaforge.app/rob-run/items/car_device_1.webp",
+   "sets": [
+    24
+   ],
+   "name": "Affordable Dashcam"
+  },
+  {
+   "slug": "air-p-laptop",
+   "icon": "laptop_1",
+   "icon_url": "https://static.metaforge.app/rob-run/items/laptop_1.webp",
+   "sets": [
+    22
+   ],
+   "name": "AIR-P Laptop"
+  },
+  {
+   "slug": "airheads-headphones",
+   "icon": "headphones_1",
+   "icon_url": "https://static.metaforge.app/rob-run/items/headphones_1.webp",
+   "sets": [
+    22
+   ],
+   "name": "AIRHEADS Headphones"
+  },
+  {
+   "slug": "alcohol",
+   "icon": "alcohol_box_1",
+   "icon_url": "https://static.metaforge.app/rob-run/items/alcohol_box_1.webp",
+   "sets": [
+    25,
+    26
+   ],
+   "name": "Alcohol"
+  },
+  {
+   "slug": "alon-gia-necklace",
+   "icon": "necklace_1",
+   "icon_url": "https://static.metaforge.app/rob-run/items/necklace_1.webp",
+   "sets": [
+    33
+   ],
+   "name": "ALON GIA Necklace"
+  },
+  {
+   "slug": "alon-gia-ring",
+   "icon": "ring_1",
+   "icon_url": "https://static.metaforge.app/rob-run/items/ring_1.webp",
+   "sets": [
+    33
+   ],
+   "name": "ALON GIA Ring"
+  },
+  {
+   "slug": "amina-earrings",
+   "icon": "earrings_2",
+   "icon_url": "https://static.metaforge.app/rob-run/items/earrings_2.webp",
+   "sets": [
+    9
+   ],
+   "name": "AMINA Earrings"
+  },
+  {
+   "slug": "ballistic-chronograph",
+   "icon": "weapon_trinket_2",
+   "icon_url": "https://static.metaforge.app/rob-run/items/weapon_trinket_2.webp",
+   "sets": [
+    11
+   ],
+   "name": "Ballistic Chronograph"
+  },
+  {
+   "slug": "basic-gunpowder-kit",
+   "icon": "gunpowder_1",
+   "icon_url": "https://static.metaforge.app/rob-run/items/gunpowder_1.webp",
+   "sets": [
+    29
+   ],
+   "name": "Basic Gunpowder Kit"
+  },
+  {
+   "slug": "beat-head-headphones",
+   "icon": "headphones_5",
+   "icon_url": "https://static.metaforge.app/rob-run/items/headphones_5.webp",
+   "sets": [
+    6
+   ],
+   "name": "Beat Head Headphones"
+  },
+  {
+   "slug": "binoculars",
+   "icon": "equipment_2",
+   "icon_url": "https://static.metaforge.app/rob-run/items/equipment_2.webp",
+   "sets": [
+    31
+   ],
+   "name": "Binoculars"
+  },
+  {
+   "slug": "black-pirate-bottle",
+   "icon": "alcohol_1",
+   "icon_url": "https://static.metaforge.app/rob-run/items/alcohol_1.webp",
+   "sets": [
+    25
+   ],
+   "name": "Black Pirate Bottle"
+  },
+  {
+   "slug": "burex-condoms",
+   "icon": "condoms_1",
+   "icon_url": "https://static.metaforge.app/rob-run/items/condoms_1.webp",
+   "sets": [
+    21
+   ],
+   "name": "Burex Condoms"
+  },
+  {
+   "slug": "camping-stove",
+   "icon": "burner_1",
+   "icon_url": "https://static.metaforge.app/rob-run/items/burner_1.webp",
+   "sets": [
+    27
+   ],
+   "name": "Camping Stove"
+  },
+  {
+   "slug": "car-headlight",
+   "icon": "car_parts_2",
+   "icon_url": "https://static.metaforge.app/rob-run/items/car_parts_2.webp",
+   "sets": [
+    23
+   ],
+   "name": "Car Headlight"
+  },
+  {
+   "slug": "car-parts",
+   "icon": "car_spare_parts_1",
+   "icon_url": "https://static.metaforge.app/rob-run/items/car_spare_parts_1.webp",
+   "sets": [
+    23,
+    24
+   ],
+   "name": "Car Parts"
+  },
+  {
+   "slug": "car-perfume",
+   "icon": "car_trinket_3",
+   "icon_url": "https://static.metaforge.app/rob-run/items/car_trinket_3.webp",
+   "sets": [
+    10
+   ],
+   "name": "Car Perfume"
+  },
+  {
+   "slug": "carabiner-set",
+   "icon": "equip_carbine_1",
+   "icon_url": "https://static.metaforge.app/rob-run/items/equip_carbine_1.webp",
+   "sets": [
+    27,
+    31
+   ],
+   "name": "Carabiner Set"
+  },
+  {
+   "slug": "cheap-car-stereo",
+   "icon": "car_device_2",
+   "icon_url": "https://static.metaforge.app/rob-run/items/car_device_2.webp",
+   "sets": [
+    24
+   ],
+   "name": "Cheap Car Stereo"
+  },
+  {
+   "slug": "chipardi-necklace",
+   "icon": "necklace_5",
+   "icon_url": "https://static.metaforge.app/rob-run/items/necklace_5.webp",
+   "sets": [
+    32
+   ],
+   "name": "CHIPARDI Necklace"
+  },
+  {
+   "slug": "collectible-multitool",
+   "icon": "equipment_11",
+   "icon_url": "https://static.metaforge.app/rob-run/items/equipment_11.webp",
+   "sets": [
+    8
+   ],
+   "name": "Collectible Multitool"
+  },
+  {
+   "slug": "collectitoy-3-figure",
+   "icon": "toy_3",
+   "icon_url": "https://static.metaforge.app/rob-run/items/toy_3.webp",
+   "sets": [
+    15
+   ],
+   "name": "CollectiToy #3 Figure"
+  },
+  {
+   "slug": "collectitoy-x-ta",
+   "icon": "toy_5",
+   "icon_url": "https://static.metaforge.app/rob-run/items/toy_5.webp",
+   "sets": [
+    4
+   ],
+   "name": "CollectiToy x TA"
+  },
+  {
+   "slug": "cosmetic-ampule",
+   "icon": "vial_5",
+   "icon_url": "https://static.metaforge.app/rob-run/items/vial_5.webp",
+   "sets": [
+    9
+   ],
+   "name": "Cosmetic Ampule"
+  },
+  {
+   "slug": "costume-jewelry",
+   "icon": "jewelry_pouch_1",
+   "icon_url": "https://static.metaforge.app/rob-run/items/jewelry_pouch_1.webp",
+   "sets": [
+    32,
+    33
+   ],
+   "name": "Costume Jewelry"
+  },
+  {
+   "slug": "cyber-collectible-knife",
+   "icon": "blade_4",
+   "icon_url": "https://static.metaforge.app/rob-run/items/blade_4.webp",
+   "sets": [
+    14
+   ],
+   "name": "Cyber Collectible Knife"
+  },
+  {
+   "slug": "d-max-smartphone",
+   "icon": "phone_2",
+   "icon_url": "https://static.metaforge.app/rob-run/items/phone_2.webp",
+   "sets": [
+    28
+   ],
+   "name": "D-MAX Smartphone"
+  },
+  {
+   "slug": "dashcam",
+   "icon": "car_device_3",
+   "icon_url": "https://static.metaforge.app/rob-run/items/car_device_3.webp",
+   "sets": [
+    16
+   ],
+   "name": "Dashcam"
+  },
+  {
+   "slug": "deity-statue",
+   "icon": "antique_1",
+   "icon_url": "https://static.metaforge.app/rob-run/items/antique_1.webp",
+   "sets": [
+    10,
+    13
+   ],
+   "name": "Deity Statue"
+  },
+  {
+   "slug": "dental-loupes",
+   "icon": "pharma_tools_5",
+   "icon_url": "https://static.metaforge.app/rob-run/items/pharma_tools_5.webp",
+   "sets": [
+    8
+   ],
+   "name": "Dental Loupes"
+  },
+  {
+   "slug": "diamond-breeze-bottle",
+   "icon": "alcohol_3",
+   "icon_url": "https://static.metaforge.app/rob-run/items/alcohol_3.webp",
+   "sets": [
+    26
+   ],
+   "name": "Diamond Breeze Bottle"
+  },
+  {
+   "slug": "digital-soul-comic-book",
+   "icon": "comics_3",
+   "icon_url": "https://static.metaforge.app/rob-run/items/comics_3.webp",
+   "sets": [
+    12
+   ],
+   "name": "DIGITAL SOUL Comic Book"
+  },
+  {
+   "slug": "drone-controller",
+   "icon": "weapon_trinket_3",
+   "icon_url": "https://static.metaforge.app/rob-run/items/weapon_trinket_3.webp",
+   "sets": [
+    6
+   ],
+   "name": "Drone Controller"
+  },
+  {
+   "slug": "ds-max-headphones",
+   "icon": "headphones_3",
+   "icon_url": "https://static.metaforge.app/rob-run/items/headphones_3.webp",
+   "sets": [
+    18
+   ],
+   "name": "DS MAX Headphones"
+  },
+  {
+   "slug": "duchee-perfume",
+   "icon": "perfume_5",
+   "icon_url": "https://static.metaforge.app/rob-run/items/perfume_5.webp",
+   "sets": [
+    0
+   ],
+   "name": "DUCHEE Perfume"
+  },
+  {
+   "slug": "dw-04",
+   "icon": "car_parts_4",
+   "icon_url": "https://static.metaforge.app/rob-run/items/car_parts_4.webp",
+   "sets": [
+    23
+   ],
+   "name": "DW-04"
+  },
+  {
+   "slug": "eason-mckinley-card",
+   "icon": "baseball_card_1",
+   "icon_url": "https://static.metaforge.app/rob-run/items/baseball_card_1.webp",
+   "sets": [
+    4
+   ],
+   "name": "Eason McKinley Card"
+  },
+  {
+   "slug": "eclipse-bottle",
+   "icon": "alcohol_6",
+   "icon_url": "https://static.metaforge.app/rob-run/items/alcohol_6.webp",
+   "sets": [
+    17
+   ],
+   "name": "Eclipse Bottle"
+  },
+  {
+   "slug": "electronics",
+   "icon": "electronics_box_1",
+   "icon_url": "https://static.metaforge.app/rob-run/items/electronics_box_1.webp",
+   "sets": [
+    22,
+    28
+   ],
+   "name": "Electronics"
+  },
+  {
+   "slug": "field-ration",
+   "icon": "equipment_4",
+   "icon_url": "https://static.metaforge.app/rob-run/items/equipment_4.webp",
+   "sets": [
+    31
+   ],
+   "name": "Field Ration"
+  },
+  {
+   "slug": "fine-wine-bottle",
+   "icon": "alcohol_7",
+   "icon_url": "https://static.metaforge.app/rob-run/items/alcohol_7.webp",
+   "sets": [
+    26
+   ],
+   "name": "Fine Wine Bottle"
+  },
+  {
+   "slug": "g-flow-smartphone",
+   "icon": "phone_1",
+   "icon_url": "https://static.metaforge.app/rob-run/items/phone_1.webp",
+   "sets": [
+    22
+   ],
+   "name": "G-FLOW Smartphone"
+  },
+  {
+   "slug": "glucometer",
+   "icon": "pharma_tools_3",
+   "icon_url": "https://static.metaforge.app/rob-run/items/pharma_tools_3.webp",
+   "sets": [
+    13
+   ],
+   "name": "Glucometer"
+  },
+  {
+   "slug": "gun-cleaning-kit",
+   "icon": "weapon_cleaning_1",
+   "icon_url": "https://static.metaforge.app/rob-run/items/weapon_cleaning_1.webp",
+   "sets": [
+    29
+   ],
+   "name": "Gun Cleaning Kit"
+  },
+  {
+   "slug": "gun-grease",
+   "icon": "gun_grease_1",
+   "icon_url": "https://static.metaforge.app/rob-run/items/gun_grease_1.webp",
+   "sets": [
+    29
+   ],
+   "name": "Gun Grease"
+  },
+  {
+   "slug": "gyroscope",
+   "icon": "weapon_trinket_1",
+   "icon_url": "https://static.metaforge.app/rob-run/items/weapon_trinket_1.webp",
+   "sets": [
+    30
+   ],
+   "name": "Gyroscope"
+  },
+  {
+   "slug": "hanging-dice",
+   "icon": "car_trinket_1",
+   "icon_url": "https://static.metaforge.app/rob-run/items/car_trinket_1.webp",
+   "sets": [
+    24
+   ],
+   "name": "Hanging Dice"
+  },
+  {
+   "slug": "happy-forester-bottle",
+   "icon": "alcohol_4",
+   "icon_url": "https://static.metaforge.app/rob-run/items/alcohol_4.webp",
+   "sets": [
+    25
+   ],
+   "name": "Happy Forester Bottle"
+  },
+  {
+   "slug": "high-precision-stove",
+   "icon": "burner_3",
+   "icon_url": "https://static.metaforge.app/rob-run/items/burner_3.webp",
+   "sets": [
+    1
+   ],
+   "name": "High-precision Stove"
+  },
+  {
+   "slug": "hubrid-laptop",
+   "icon": "laptop_3",
+   "icon_url": "https://static.metaforge.app/rob-run/items/laptop_3.webp",
+   "sets": [
+    16
+   ],
+   "name": "HUBRID Laptop"
+  },
+  {
+   "slug": "imperial-collectible-knife",
+   "icon": "blade_1",
+   "icon_url": "https://static.metaforge.app/rob-run/items/blade_1.webp",
+   "sets": [
+    30
+   ],
+   "name": "Imperial Collectible Knife"
+  },
+  {
+   "slug": "jokers-choice-deck",
+   "icon": "poker_cards_5",
+   "icon_url": "https://static.metaforge.app/rob-run/items/poker_cards_5.webp",
+   "sets": [
+    1
+   ],
+   "name": "Joker's Choice Deck"
+  },
+  {
+   "slug": "key-ten-do-console",
+   "icon": "console_1",
+   "icon_url": "https://static.metaforge.app/rob-run/items/console_1.webp",
+   "sets": [
+    28
+   ],
+   "name": "Key-Ten-Do Console"
+  },
+  {
+   "slug": "krystal-authority-bottle",
+   "icon": "alcohol_12",
+   "icon_url": "https://static.metaforge.app/rob-run/items/alcohol_12.webp",
+   "sets": [
+    5
+   ],
+   "name": "Krystal Authority Bottle"
+  },
+  {
+   "slug": "lacrocas-perfume",
+   "icon": "perfume_4",
+   "icon_url": "https://static.metaforge.app/rob-run/items/perfume_4.webp",
+   "sets": [
+    12
+   ],
+   "name": "LACROCAS Perfume"
+  },
+  {
+   "slug": "laser-rangefinder",
+   "icon": "equipment_1",
+   "icon_url": "https://static.metaforge.app/rob-run/items/equipment_1.webp",
+   "sets": [
+    31
+   ],
+   "name": "Laser Rangefinder"
+  },
+  {
+   "slug": "maffi-earrings",
+   "icon": "earrings_4",
+   "icon_url": "https://static.metaforge.app/rob-run/items/earrings_4.webp",
+   "sets": [
+    33
+   ],
+   "name": "MAFFI Earrings"
+  },
+  {
+   "slug": "maffi-ring",
+   "icon": "ring_5",
+   "icon_url": "https://static.metaforge.app/rob-run/items/ring_5.webp",
+   "sets": [
+    18
+   ],
+   "name": "MAFFI Ring"
+  },
+  {
+   "slug": "mask-comic-book",
+   "icon": "comics_5",
+   "icon_url": "https://static.metaforge.app/rob-run/items/comics_5.webp",
+   "sets": [
+    2
+   ],
+   "name": "MASK Comic Book"
+  },
+  {
+   "slug": "medications",
+   "icon": "pharma_pack_1",
+   "icon_url": "https://static.metaforge.app/rob-run/items/pharma_pack_1.webp",
+   "sets": [
+    20,
+    21
+   ],
+   "name": "Medications"
+  },
+  {
+   "slug": "modern-compass",
+   "icon": "weapon_trinket_4",
+   "icon_url": "https://static.metaforge.app/rob-run/items/weapon_trinket_4.webp",
+   "sets": [
+    30
+   ],
+   "name": "Modern Compass"
+  },
+  {
+   "slug": "modern-tactical-binoculars",
+   "icon": "equipment_7",
+   "icon_url": "https://static.metaforge.app/rob-run/items/equipment_7.webp",
+   "sets": [
+    3
+   ],
+   "name": "Modern Tactical Binoculars"
+  },
+  {
+   "slug": "ms-mic-headphones",
+   "icon": "headphones_2",
+   "icon_url": "https://static.metaforge.app/rob-run/items/headphones_2.webp",
+   "sets": [
+    28
+   ],
+   "name": "MS MIC Headphones"
+  },
+  {
+   "slug": "mystic-card-chronicles-deck",
+   "icon": "poker_cards_2",
+   "icon_url": "https://static.metaforge.app/rob-run/items/poker_cards_2.webp",
+   "sets": [
+    15
+   ],
+   "name": "Mystic Card Chronicles Deck"
+  },
+  {
+   "slug": "nightfall-collectible-knife",
+   "icon": "blade_5",
+   "icon_url": "https://static.metaforge.app/rob-run/items/blade_5.webp",
+   "sets": [
+    0
+   ],
+   "name": "Nightfall Collectible Knife"
+  },
+  {
+   "slug": "old-huba-cigars",
+   "icon": "cigar_2",
+   "icon_url": "https://static.metaforge.app/rob-run/items/cigar_2.webp",
+   "sets": [
+    15
+   ],
+   "name": "Old Huba Cigars"
+  },
+  {
+   "slug": "old-pocket-bottle",
+   "icon": "alcohol_10",
+   "icon_url": "https://static.metaforge.app/rob-run/items/alcohol_10.webp",
+   "sets": [
+    19
+   ],
+   "name": "Old Pocket Bottle"
+  },
+  {
+   "slug": "omega-bottle",
+   "icon": "alcohol_9",
+   "icon_url": "https://static.metaforge.app/rob-run/items/alcohol_9.webp",
+   "sets": [
+    26
+   ],
+   "name": "Omega Bottle"
+  },
+  {
+   "slug": "opaline-magazine",
+   "icon": "journal_5",
+   "icon_url": "https://static.metaforge.app/rob-run/items/journal_5.webp",
+   "sets": [
+    9
+   ],
+   "name": "OPALINE Magazine"
+  },
+  {
+   "slug": "ophthalmoscope",
+   "icon": "pharma_tools_6",
+   "icon_url": "https://static.metaforge.app/rob-run/items/pharma_tools_6.webp",
+   "sets": [
+    20
+   ],
+   "name": "Ophthalmoscope"
+  },
+  {
+   "slug": "pd-station-laptop",
+   "icon": "laptop_4",
+   "icon_url": "https://static.metaforge.app/rob-run/items/laptop_4.webp",
+   "sets": [
+    7
+   ],
+   "name": "PD STATION Laptop"
+  },
+  {
+   "slug": "pegiuet-watch",
+   "icon": "watch_1",
+   "icon_url": "https://static.metaforge.app/rob-run/items/watch_1.webp",
+   "sets": [
+    32
+   ],
+   "name": "PEGIUET Watch"
+  },
+  {
+   "slug": "penarai-necklace",
+   "icon": "necklace_6",
+   "icon_url": "https://static.metaforge.app/rob-run/items/necklace_6.webp",
+   "sets": [
+    2
+   ],
+   "name": "PENARAI Necklace"
+  },
+  {
+   "slug": "penarai-watch",
+   "icon": "watch_6",
+   "icon_url": "https://static.metaforge.app/rob-run/items/watch_6.webp",
+   "sets": [
+    17
+   ],
+   "name": "PENARAI Watch"
+  },
+  {
+   "slug": "pit-bull-bobblehead",
+   "icon": "car_trinket_5",
+   "icon_url": "https://static.metaforge.app/rob-run/items/car_trinket_5.webp",
+   "sets": [
+    7
+   ],
+   "name": "Pit Bull Bobblehead"
+  },
+  {
+   "slug": "playgirl-condoms",
+   "icon": "condoms_5",
+   "icon_url": "https://static.metaforge.app/rob-run/items/condoms_5.webp",
+   "sets": [
+    5
+   ],
+   "name": "Playgirl Condoms"
+  },
+  {
+   "slug": "polex-watch",
+   "icon": "watch_5",
+   "icon_url": "https://static.metaforge.app/rob-run/items/watch_5.webp",
+   "sets": [
+    5
+   ],
+   "name": "POLEX Watch"
+  },
+  {
+   "slug": "premium-car-compressor",
+   "icon": "car_parts_8",
+   "icon_url": "https://static.metaforge.app/rob-run/items/car_parts_8.webp",
+   "sets": [
+    3
+   ],
+   "name": "Premium Car Compressor"
+  },
+  {
+   "slug": "premium-dashcam",
+   "icon": "car_device_5",
+   "icon_url": "https://static.metaforge.app/rob-run/items/car_device_5.webp",
+   "sets": [
+    4
+   ],
+   "name": "Premium Dashcam"
+  },
+  {
+   "slug": "premium-multitool",
+   "icon": "equipment_10",
+   "icon_url": "https://static.metaforge.app/rob-run/items/equipment_10.webp",
+   "sets": [
+    19
+   ],
+   "name": "Premium Multitool"
+  },
+  {
+   "slug": "pride-ring",
+   "icon": "ring_6",
+   "icon_url": "https://static.metaforge.app/rob-run/items/ring_6.webp",
+   "sets": [
+    7
+   ],
+   "name": "PRIDE Ring"
+  },
+  {
+   "slug": "professional-gun-cleaning-kit",
+   "icon": "weapon_cleaning_2",
+   "icon_url": "https://static.metaforge.app/rob-run/items/weapon_cleaning_2.webp",
+   "sets": [
+    11
+   ],
+   "name": "Professional Gun Cleaning Kit"
+  },
+  {
+   "slug": "professional-gun-grease",
+   "icon": "gun_grease_2",
+   "icon_url": "https://static.metaforge.app/rob-run/items/gun_grease_2.webp",
+   "sets": [
+    11
+   ],
+   "name": "Professional Gun Grease"
+  },
+  {
+   "slug": "racer-keychain",
+   "icon": "car_trinket_4",
+   "icon_url": "https://static.metaforge.app/rob-run/items/car_trinket_4.webp",
+   "sets": [
+    10
+   ],
+   "name": "Racer Keychain"
+  },
+  {
+   "slug": "redolive-lighter",
+   "icon": "lighter_3",
+   "icon_url": "https://static.metaforge.app/rob-run/items/lighter_3.webp",
+   "sets": [
+    19
+   ],
+   "name": "RedOlive Lighter"
+  },
+  {
+   "slug": "refier-necklace",
+   "icon": "necklace_4",
+   "icon_url": "https://static.metaforge.app/rob-run/items/necklace_4.webp",
+   "sets": [
+    17
+   ],
+   "name": "REFIER Necklace"
+  },
+  {
+   "slug": "refined-gunpowder-kit",
+   "icon": "gunpowder_3",
+   "icon_url": "https://static.metaforge.app/rob-run/items/gunpowder_3.webp",
+   "sets": [
+    1
+   ],
+   "name": "Refined Gunpowder Kit"
+  },
+  {
+   "slug": "reinforced-carabiner",
+   "icon": "equip_carbine_3",
+   "icon_url": "https://static.metaforge.app/rob-run/items/equip_carbine_3.webp",
+   "sets": [
+    14
+   ],
+   "name": "Reinforced Carabiner"
+  },
+  {
+   "slug": "royal-motors-emblem",
+   "icon": "car_parts_1",
+   "icon_url": "https://static.metaforge.app/rob-run/items/car_parts_1.webp",
+   "sets": [
+    2
+   ],
+   "name": "Royal Motors Emblem"
+  },
+  {
+   "slug": "severka-bottle",
+   "icon": "alcohol_8",
+   "icon_url": "https://static.metaforge.app/rob-run/items/alcohol_8.webp",
+   "sets": [
+    25
+   ],
+   "name": "Severka Bottle"
+  },
+  {
+   "slug": "skydragon-lighter",
+   "icon": "lighter_5",
+   "icon_url": "https://static.metaforge.app/rob-run/items/lighter_5.webp",
+   "sets": [
+    0
+   ],
+   "name": "SkyDragon Lighter"
+  },
+  {
+   "slug": "snap-snap-lighter",
+   "icon": "lighter_1",
+   "icon_url": "https://static.metaforge.app/rob-run/items/lighter_1.webp",
+   "sets": [
+    27
+   ],
+   "name": "Snap-Snap Lighter"
+  },
+  {
+   "slug": "spark-plugs",
+   "icon": "car_parts_6",
+   "icon_url": "https://static.metaforge.app/rob-run/items/car_parts_6.webp",
+   "sets": [
+    23
+   ],
+   "name": "Spark Plugs"
+  },
+  {
+   "slug": "standard-gunpowder-kit",
+   "icon": "gunpowder_2",
+   "icon_url": "https://static.metaforge.app/rob-run/items/gunpowder_2.webp",
+   "sets": [
+    14
+   ],
+   "name": "Standard Gunpowder Kit"
+  },
+  {
+   "slug": "steel-carabiner",
+   "icon": "equip_carbine_2",
+   "icon_url": "https://static.metaforge.app/rob-run/items/equip_carbine_2.webp",
+   "sets": [
+    27
+   ],
+   "name": "Steel Carabiner"
+  },
+  {
+   "slug": "steering-wheel",
+   "icon": "car_parts_5",
+   "icon_url": "https://static.metaforge.app/rob-run/items/car_parts_5.webp",
+   "sets": [
+    16
+   ],
+   "name": "Steering Wheel"
+  },
+  {
+   "slug": "sugi-earrings",
+   "icon": "earrings_3",
+   "icon_url": "https://static.metaforge.app/rob-run/items/earrings_3.webp",
+   "sets": [
+    32
+   ],
+   "name": "SUGI Earrings"
+  },
+  {
+   "slug": "synthetic-gun-grease",
+   "icon": "gun_grease_3",
+   "icon_url": "https://static.metaforge.app/rob-run/items/gun_grease_3.webp",
+   "sets": [
+    8
+   ],
+   "name": "Synthetic Gun Grease"
+  },
+  {
+   "slug": "tactical-carabiner",
+   "icon": "equip_carbine_4",
+   "icon_url": "https://static.metaforge.app/rob-run/items/equip_carbine_4.webp",
+   "sets": [
+    6
+   ],
+   "name": "Tactical Carabiner"
+  },
+  {
+   "slug": "thermometer",
+   "icon": "pharma_tools_1",
+   "icon_url": "https://static.metaforge.app/rob-run/items/pharma_tools_1.webp",
+   "sets": [
+    21
+   ],
+   "name": "Thermometer"
+  },
+  {
+   "slug": "tuver-phone",
+   "icon": "phone_5",
+   "icon_url": "https://static.metaforge.app/rob-run/items/phone_5.webp",
+   "sets": [
+    3
+   ],
+   "name": "Tuver Phone"
+  },
+  {
+   "slug": "vial-with-illegal-drug",
+   "icon": "vial_7",
+   "icon_url": "https://static.metaforge.app/rob-run/items/vial_7.webp",
+   "sets": [
+    21
+   ],
+   "name": "Vial With Illegal Drug"
+  },
+  {
+   "slug": "vial-with-liquid",
+   "icon": "vial_2",
+   "icon_url": "https://static.metaforge.app/rob-run/items/vial_2.webp",
+   "sets": [
+    13
+   ],
+   "name": "Vial With Liquid"
+  },
+  {
+   "slug": "vial-with-supplements",
+   "icon": "vial_1",
+   "icon_url": "https://static.metaforge.app/rob-run/items/vial_1.webp",
+   "sets": [
+    20
+   ],
+   "name": "Vial With Supplements"
+  },
+  {
+   "slug": "vial-with-vaccine",
+   "icon": "vial_3",
+   "icon_url": "https://static.metaforge.app/rob-run/items/vial_3.webp",
+   "sets": [
+    20
+   ],
+   "name": "Vial With Vaccine"
+  },
+  {
+   "slug": "weapon-parts",
+   "icon": "weaponparts_box_1",
+   "icon_url": "https://static.metaforge.app/rob-run/items/weaponparts_box_1.webp",
+   "sets": [
+    29,
+    30
+   ],
+   "name": "Weapon Parts"
+  },
+  {
+   "slug": "zipit-condoms",
+   "icon": "condoms_3",
+   "icon_url": "https://static.metaforge.app/rob-run/items/condoms_3.webp",
+   "sets": [
+    12
+   ],
+   "name": "Zipit Condoms"
+  },
+  {
+   "slug": "ztx-console",
+   "icon": "console_3",
+   "icon_url": "https://static.metaforge.app/rob-run/items/console_3.webp",
+   "sets": [
+    18
+   ],
+   "name": "ZTX Console"
+  }
+ ]
+}

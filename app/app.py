@@ -1,0 +1,476 @@
+"""Rob Run - Gem-hjaelper (live video).
+
+Kigger KUN paa skaermbilledet, via Windows' egen skaermoptagelse (Desktop Duplication,
+samme teknik som OBS og Discord). Laeser ikke spillets filer eller hukommelse, og sender
+ingen taster eller klik til spillet. Videoen vises 1:1 paa din ANDEN skaerm.
+
+Taster i videovinduet:  S = vaelg sets   E = editor   F = vis/skjul fps   Q = luk
+Klik paa et felt i videoen for at rette hvad det er (fx "det her er X, skal gemmes").
+"""
+import ctypes
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
+
+import cv2
+import mss
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import recognizer as R  # noqa: E402
+
+import paths  # noqa: E402
+CONFIG_PATH = paths.CONFIG_PATH
+CACHE_PATH = paths.CACHE_PATH
+KLIK_DIR = os.path.join(paths.USER, "_klik")
+WATCH = [R.USER_DB, R.USER_ICONS_JSON]   # aendres de, genindlaeses genkendelsen
+DEFAULT_CONFIG = {
+    "game_monitor": "auto",    # "auto" = skaermen laengst til venstre, ellers 1, 2, ...
+    "window_monitor": "auto",  # "auto" = en anden skaerm end spillets
+    "max_fps": 144,            # loft for videoen (saet til din anden skaerms Hz)
+    "recognize_per_second": 15,
+    "show_fps": True,
+    "disabled_sets": [],
+}
+
+
+# ---------------------------------------------------------------- opsaetning
+def dpi_aware():
+    try:
+        ctypes.windll.shcore.SetProcessDpiAwareness(2)
+    except Exception:
+        try:
+            ctypes.windll.user32.SetProcessDPIAware()
+        except Exception:
+            pass
+
+
+def load_config():
+    cfg = dict(DEFAULT_CONFIG)
+    try:
+        cfg.update(json.load(open(CONFIG_PATH, encoding="utf-8")))
+    except Exception:
+        pass
+    return cfg
+
+
+def pick_monitors(mons, cfg):
+    """Returnerer (spillets skaerm, vinduets skaerm). mons[0] er alle skaerme samlet."""
+    real = mons[1:] or mons
+    g = cfg.get("game_monitor", "auto")
+    game = min(real, key=lambda m: m["left"]) if g == "auto" else real[min(int(g), len(real)) - 1]
+    w = cfg.get("window_monitor", "auto")
+    if w == "auto":
+        others = [m for m in real if m is not game]
+        win = others[0] if others else game
+    else:
+        win = real[min(int(w), len(real)) - 1]
+    return game, win
+
+
+# ---------------------------------------------------------------- skaermoptagelse
+class Capture:
+    """Seneste billede af spilskaermen. Bruger dxcam (hurtig) og falder tilbage til mss."""
+
+    def __init__(self, game_mon, max_fps):
+        self.mon = game_mon
+        self.frame = None
+        self.frame_id = 0
+        self.cap_fps = 0.0
+        self.backend = "mss"
+        self.running = True
+        self.active = False        # True = vault aaben -> fuld fart. False = kig kun 5 gange i sekundet
+        self.max_fps = max_fps
+        self.cam = self._open_dxcam(max_fps)
+        threading.Thread(target=self._loop, daemon=True).start()
+
+    def _open_dxcam(self, max_fps):
+        try:
+            import dxcam
+        except Exception:
+            return None
+        try:
+            with mss.mss() as sct:
+                ref = np.asarray(sct.grab(self.mon))[:, :, :3]
+            ref_s = cv2.resize(ref, (160, 90))
+            best = None
+            for d, o, w, h in re.findall(r"Device\[(\d+)\] Output\[(\d+)\]: Res:\((\d+), (\d+)\)",
+                                         dxcam.output_info()):
+                if (int(w), int(h)) != (self.mon["width"], self.mon["height"]):
+                    continue
+                cam = dxcam.create(device_idx=int(d), output_idx=int(o), output_color="BGR")
+                f = cam.grab(new_frame_only=False)
+                if f is None:
+                    continue
+                diff = float(np.abs(cv2.resize(f, (160, 90)).astype(int) - ref_s).mean())
+                if best is None or diff < best[0]:
+                    best = (diff, cam)
+            if best is None:
+                return None
+            cam = best[1]
+            self.backend = "dxcam"
+            return cam
+        except Exception:
+            return None
+
+    def _loop(self):
+        n, t0 = 0, time.perf_counter()
+        sct = None if self.cam else mss.mss()
+        while self.running:
+            t_start = time.perf_counter()
+            try:
+                if self.cam:
+                    f = self.cam.grab(new_frame_only=False)
+                else:
+                    f = np.asarray(sct.grab(self.mon))[:, :, :3].copy()
+            except Exception:
+                f = None
+            if f is not None:
+                self.frame = f
+                self.frame_id += 1
+                n += 1
+            dt = time.perf_counter() - t0
+            if dt >= 1.0:
+                self.cap_fps, n, t0 = n / dt, 0, time.perf_counter()
+            period = 1.0 / max(1, self.max_fps) if self.active else 0.1
+            rest = period - (time.perf_counter() - t_start)
+            if rest > 0:
+                time.sleep(rest)
+
+    def stop(self):
+        self.running = False
+        try:
+            if self.cam:
+                self.cam.release()
+        except Exception:
+            pass
+
+
+# ---------------------------------------------------------------- genkendelse (koerer ved siden af)
+def tile_key(img, t):
+    x, y, w, h = t
+    return "%dx%d-%s" % (w, h, hashlib.md5(img[y:y + h:2, x:x + w:2].tobytes()).hexdigest())
+
+
+def to_rel(hit, t):
+    if hit is None:
+        return None
+    d = dict(hit)
+    bx, by, bw, bh = hit["box"]
+    d["box"] = (bx - t[0], by - t[1], bw, bh)
+    d.pop("sets", None)
+    return d
+
+
+def to_abs(rel, t):
+    d = dict(rel)
+    bx, by, bw, bh = rel["box"]
+    d["box"] = (bx + t[0], by + t[1], bw, bh)
+    return d
+
+
+class Recognition(threading.Thread):
+    def __init__(self, rec, capture, cfg):
+        super().__init__(daemon=True)
+        self.rec, self.capture, self.cfg = rec, capture, cfg
+        self.running = True
+        self.results = []          # seneste resultat (bruges af videoen)
+        self.vault_open = False
+        self.last_seen = 0.0
+        self.cache = {}
+        try:
+            self.cache = {k: v for k, v in json.load(open(CACHE_PATH, encoding="utf-8")).items()
+                          if v and not v["slug"].startswith("wiki:") and not v["slug"].startswith("_")}
+        except Exception:
+            pass
+        self.dirty = False
+        self.pending = set()
+        self.lock = threading.Lock()
+        self.pool = ThreadPoolExecutor(max_workers=max(2, (os.cpu_count() or 4) // 2))
+
+    def _recognize(self, img, t, key):
+        try:
+            rec = self.rec
+            hit = rec.recognize_tile(img, t)
+        except Exception:
+            hit = None
+        with self.lock:
+            if rec is not self.rec:      # genkenderen blev skiftet imens
+                self.pending.discard(key)
+                return
+            self.cache[key] = to_rel(hit, t)
+            self.pending.discard(key)
+            self.dirty = True
+
+    def reset(self, rec):
+        """Ny genkender (efter rettelser): glem alt der er husket."""
+        with self.lock:
+            self.rec = rec
+            self.cache = {}
+            self.pending = set()
+            self.dirty = True
+            self.pos_memory = {}
+            self.shown = {}
+
+    def save_cache(self):
+        with self.lock:
+            if not self.dirty:
+                return
+            data = {k: v for k, v in list(self.cache.items())[-3000:] if v}
+            self.dirty = False
+        if not data:
+            try:
+                os.remove(CACHE_PATH)
+            except OSError:
+                pass
+            return
+        try:
+            json.dump(data, open(CACHE_PATH, "w", encoding="utf-8"))
+        except Exception:
+            pass
+
+    def run(self):
+        last_id, saved = -1, time.time()
+        while self.running:
+            t0 = time.perf_counter()
+            f, fid = self.capture.frame, self.capture.frame_id
+            if f is not None:
+                last_id = fid
+                if self.rec._cache_h != f.shape[0] or getattr(self.rec, "_fast_h", None) != f.shape[0]:
+                    self.rec.prepare_fast(f.shape[0])
+                try:
+                    self.results = self.analyze(f)
+                except Exception:
+                    self.results = []
+            if time.time() - saved > 10:
+                saved = time.time()
+                self.save_cache()
+            dt = 1.0 / max(1, self.cfg.get("recognize_per_second", 20))
+            if not self.vault_open:
+                dt = 0.1
+            time.sleep(max(0.005, dt - (time.perf_counter() - t0)))
+
+    def analyze(self, img):
+        tiles = R.find_tiles(img)
+        now = time.time()
+        if len(tiles) >= 2:          # mindst 2 felter, saa enkelte falske fund ikke aabner vinduet
+            self.last_seen = now
+        # vault regnes for aaben indtil 0,7 s efter sidste fund (undgaar blink)
+        self.vault_open = now - self.last_seen < 0.7
+        self.capture.active = self.vault_open
+        if not hasattr(self, "pos_memory"):
+            self.pos_memory = {}     # felt-position -> (gem?, tidspunkt)
+            self.shown = {}          # felt-position -> (rektangel, sidst set som gem)
+        with self.lock:
+            for t in tiles:
+                pos = (round(t[0] / 8), round(t[1] / 8), round(t[2] / 8), round(t[3] / 8))
+                key = tile_key(img, t)
+                hit = self.cache.get(key, "missing")
+                if hit == "missing":
+                    if key not in self.pending:
+                        self.pending.add(key)
+                        self.pool.submit(self._recognize, img, t, key)
+                    # mens feltet genkendes (fx musen staar over det), brug sidste svar for samme plads
+                    mem = self.pos_memory.get(pos)
+                    keep = bool(mem and mem[0] and now - mem[1] < 3.0)
+                else:
+                    keep = bool(hit) and any(s in self.rec.enabled_sets for s in self.rec.item_sets(hit["slug"]))
+                    self.pos_memory[pos] = (keep, now)
+                if keep:
+                    self.shown[pos] = (t, now)
+                elif hit != "missing":
+                    self.shown.pop(pos, None)
+        # vis en groen ramme lidt efter at den forsvandt et enkelt billede (fjerner blink)
+        for pos in [p for p, (_, ts) in self.shown.items() if now - ts > 0.3]:
+            del self.shown[pos]
+        if len(self.pos_memory) > 500:
+            self.pos_memory = {p: v for p, v in self.pos_memory.items() if now - v[1] < 10}
+        return [t for t, _ in self.shown.values()] if self.vault_open else []
+
+
+# ---------------------------------------------------------------- video
+def main():
+    dpi_aware()
+    os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
+    cfg = load_config()
+    with mss.mss() as sct:
+        game_mon, win_mon = pick_monitors(sct.monitors, cfg)
+    os.environ["SDL_VIDEO_WINDOW_POS"] = "%d,%d" % (win_mon["left"], win_mon["top"])
+    import pygame
+
+    rec = R.Recognizer()
+    rec.only_keep = True
+    rec.enabled_sets = set(rec.sets) - set(cfg["disabled_sets"])
+
+    capture = Capture(game_mon, cfg["max_fps"])
+    recog = Recognition(rec, capture, cfg)
+    recog.start()
+
+    pygame.display.init()
+    pygame.font.init()
+    W, H = win_mon["width"], win_mon["height"]
+    screen = pygame.display.set_mode((W, H), pygame.NOFRAME)
+    pygame.display.set_caption("Rob Run - Gem")
+    font = pygame.font.SysFont("Segoe UI", 20, bold=True)
+    clock = pygame.time.Clock()
+    green = (60, 220, 60)
+
+    show_fps = cfg.get("show_fps", True)
+    hwnd = None
+    try:
+        hwnd = pygame.display.get_wm_info().get("window")
+    except Exception:
+        pass
+
+    def set_visible(v):
+        """Skjul/vis vinduet uden at tage fokus fra spillet."""
+        if hwnd:
+            try:
+                ctypes.windll.user32.ShowWindow(hwnd, 4 if v else 0)  # 4 = vis uden fokus, 0 = skjul
+                return
+            except Exception:
+                pass
+        if not v:
+            screen.fill((0, 0, 0))
+            pygame.display.flip()
+
+    def mtimes():
+        return [os.path.getmtime(p) if os.path.exists(p) else 0 for p in WATCH]
+
+    user_mtimes = mtimes()
+    reloading = [False]
+    message = [None, 0.0]       # (tekst, til tidspunkt)
+    if os.environ.get("ROBRUN_UPDATED"):
+        message[:] = ["Opdateret til version %s" % os.environ["ROBRUN_UPDATED"], time.time() + 120]
+
+    def reload_rec():
+        try:
+            r2 = R.Recognizer()
+            r2.only_keep = True
+            c2 = load_config()
+            r2.enabled_sets = set(r2.sets) - set(c2.get("disabled_sets", []))
+            if capture.frame is not None:
+                r2.prepare_fast(capture.frame.shape[0])
+            recog.reset(r2)
+            message[:] = ["Rettelser indlæst", time.time() + 3]
+        except Exception as e:
+            message[:] = ["Fejl i rettelser: %s" % e, time.time() + 8]
+        reloading[0] = False
+
+    def on_click(mx, my, frame, s):
+        """Klik i videoen: find feltet under musen og aabn rettevinduet for det."""
+        if frame is None:
+            return
+        fx, fy = int(mx / s), int(my / s)
+        tiles = R.find_tiles(frame, x_range=(0, frame.shape[1]))
+        hit_t = next((t for t in tiles if t[0] <= fx < t[0] + t[2] and t[1] <= fy < t[1] + t[3]), None)
+        if hit_t is None:
+            message[:] = ["Klik midt paa et felt (item) for at rette det", time.time() + 3]
+            return
+        x, y, w, h = hit_t
+        pad = 8
+        x0, y0 = max(0, x - pad), max(0, y - pad)
+        crop = frame[y0:y + h + pad, x0:x + w + pad].copy()
+        try:
+            guess = recog.rec.recognize_tile(frame, hit_t)
+        except Exception:
+            guess = None
+        os.makedirs(KLIK_DIR, exist_ok=True)
+        cv2.imwrite(os.path.join(KLIK_DIR, "felt.png"), crop)
+        json.dump({"tile": [x - x0, y - y0, w, h], "screen_h": frame.shape[0],
+                   "guess": guess and {"slug": guess["slug"], "name": guess["name"],
+                                       "score": round(guess["score"], 3)}},
+                  open(os.path.join(KLIK_DIR, "felt.json"), "w", encoding="utf-8"))
+        subprocess.Popen(paths.script_cmd("item_dialog.py"))
+
+    last_shown = [None, 1.0]     # seneste viste billede og skala (til klik)
+    visible = True
+    set_visible(False)
+    visible = False
+    cfg_mtime = os.path.getmtime(CONFIG_PATH) if os.path.exists(CONFIG_PATH) else 0
+    last_cfg_check = 0
+    frames, fps, t_fps = 0, 0.0, time.perf_counter()
+    last_id = -1
+    running = True
+    while running:
+        for ev in pygame.event.get():
+            if ev.type == pygame.QUIT:
+                running = False
+            elif ev.type == pygame.KEYDOWN:
+                if ev.key == pygame.K_q:
+                    running = False
+                elif ev.key == pygame.K_f:
+                    show_fps = not show_fps
+                elif ev.key == pygame.K_s:
+                    subprocess.Popen(paths.script_cmd("sets_dialog.py"))
+                elif ev.key == pygame.K_e:
+                    subprocess.Popen(paths.script_cmd("editor.py"))
+            elif ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1:
+                on_click(ev.pos[0], ev.pos[1], last_shown[0], last_shown[1])
+
+        # genindlaes set-valg hvis config.json er aendret (fra "vaelg sets")
+        now = time.time()
+        if now - last_cfg_check > 1:
+            last_cfg_check = now
+            if os.path.exists(CONFIG_PATH) and os.path.getmtime(CONFIG_PATH) != cfg_mtime:
+                cfg_mtime = os.path.getmtime(CONFIG_PATH)
+                c2 = load_config()
+                recog.rec.enabled_sets = set(recog.rec.sets) - set(c2.get("disabled_sets", []))
+            m = mtimes()
+            if m != user_mtimes and not reloading[0]:
+                user_mtimes = m
+                reloading[0] = True
+                threading.Thread(target=reload_rec, daemon=True).start()
+
+        if recog.vault_open != visible:
+            visible = recog.vault_open
+            set_visible(visible)
+        if not visible:
+            time.sleep(0.05)
+            continue
+
+        f, fid = capture.frame, capture.frame_id
+        if f is not None and fid != last_id:
+            last_id = fid
+            fh, fw = f.shape[:2]
+            surf = pygame.image.frombuffer(np.ascontiguousarray(f).data, (fw, fh), "BGR")
+            if (fw, fh) != (W, H):
+                s = min(W / fw, H / fh)
+                surf = pygame.transform.scale(surf, (int(fw * s), int(fh * s)))
+            else:
+                s = 1.0
+            screen.blit(surf, (0, 0))
+            last_shown[0], last_shown[1] = f, s
+            keep = recog.results
+            for (x, y, w, h) in keep:
+                pygame.draw.rect(screen, green, (int(x * s), int(y * s), int(w * s), int(h * s)), 3)
+            if show_fps:
+                txt = ("v" + paths.version() + "   %d fps   (optagelse %d fps, %s)   GEM: %d     Klik paa felt = ret   "
+                       "S = sets  E = editor  F = fps  Q = luk") % (fps, capture.cap_fps, capture.backend, len(keep))
+                img = font.render(txt, True, (255, 255, 255), (0, 0, 0))
+                screen.blit(img, (10, 10))
+            if message[0] and time.time() < message[1]:
+                img = font.render(message[0], True, (255, 255, 120), (0, 0, 0))
+                screen.blit(img, (10, 40))
+            pygame.display.flip()
+            frames += 1
+        dt = time.perf_counter() - t_fps
+        if dt >= 0.5:
+            fps, frames, t_fps = frames / dt, 0, time.perf_counter()
+        clock.tick(cfg["max_fps"])
+
+    recog.running = False
+    recog.save_cache()
+    capture.stop()
+    pygame.quit()
+
+
+if __name__ == "__main__":
+    main()
