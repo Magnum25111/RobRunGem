@@ -29,6 +29,10 @@ import zipfile
 import concurrent.futures  # noqa: F401
 import re  # noqa: F401
 import tkinter  # noqa: F401
+import base64  # noqa: F401
+import io  # noqa: F401
+import urllib.error  # noqa: F401
+import tkinter.filedialog  # noqa: F401
 import tkinter.messagebox  # noqa: F401
 import tkinter.simpledialog  # noqa: F401
 import tkinter.ttk  # noqa: F401
@@ -41,7 +45,7 @@ try:
 except Exception:
     pass
 
-RUNTIME = 1          # haeves kun hvis .exe-filen selv skal skiftes (nye biblioteker)
+RUNTIME = 2          # haeves kun hvis .exe-filen selv skal skiftes (nye biblioteker)
 APPNAME = "RobRunGem"
 FROZEN = getattr(sys, "frozen", False)
 EXE_DIR = os.path.dirname(sys.executable if FROZEN else os.path.abspath(__file__))
