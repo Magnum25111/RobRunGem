@@ -31,11 +31,15 @@ USER = paths.USER
 USER_DB = os.path.join(USER, "collections.json")
 USER_ICONS = os.path.join(USER, "ikoner")
 USER_ICONS_JSON = os.path.join(USER_ICONS, "ikoner.json")
+SHARED = paths.SHARED
+SHARED_DB = os.path.join(SHARED, "collections.json")
+SHARED_ICONS = os.path.join(SHARED, "ikoner")
+SHARED_ICONS_JSON = os.path.join(SHARED_ICONS, "ikoner.json")
 
 
 def load_db(data_dir=DATA):
-    """Sets og items: dine rettelser hvis de findes, ellers standardlisten."""
-    p = USER_DB if os.path.exists(USER_DB) else os.path.join(data_dir, "collections.json")
+    """Sets og items: dine egne rettelser, ellers den faelles liste fra udgiveren, ellers standardlisten."""
+    p = next((q for q in (USER_DB, SHARED_DB) if os.path.exists(q)), os.path.join(data_dir, "collections.json"))
     return json.load(open(p, encoding="utf-8"))
 
 
@@ -56,6 +60,13 @@ def save_user_db(db):
 def load_user_icons():
     try:
         return json.load(open(USER_ICONS_JSON, encoding="utf-8"))
+    except Exception:
+        return []
+
+
+def load_shared_icons():
+    try:
+        return json.load(open(SHARED_ICONS_JSON, encoding="utf-8"))
     except Exception:
         return []
 
@@ -111,6 +122,7 @@ class Recognizer:
         customs = []
         if os.path.exists(cfile):
             customs += [(cdir, c) for c in json.load(open(cfile, encoding="utf-8"))]
+        customs += [(SHARED_ICONS, dict(c, _user=True)) for c in load_shared_icons()]
         customs += [(USER_ICONS, dict(c, _user=True)) for c in load_user_icons()]
         if True:
             for cdir_, c in customs:
@@ -419,10 +431,11 @@ def _on_grid(v, base, pitch=76, tol=5):
     return n >= 0 and abs(v - (base + n * pitch)) <= tol
 
 
-def find_tiles(img, x_range=None):
-    """Finder optagne felter i vaulten/lageret. Returnerer (x, y, w, h). Hurtig (OpenCV)."""
+def find_tiles(img, x_range=None, sc=None):
+    """Finder optagne felter i vaulten/lageret. Returnerer (x, y, w, h). Hurtig (OpenCV).
+    sc = skala i forhold til 1080p (standard: billedets hoejde / 1080)."""
     H, W = img.shape[:2]
-    sc = H / 1080.0
+    sc = sc or H / 1080.0
     if x_range is None:
         x_range = (int(40 * sc), min(W, int(1580 * sc)))   # lager/TRUNK + BAG (ikke EQUIPMENT)
     x0 = x_range[0]

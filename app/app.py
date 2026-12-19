@@ -30,7 +30,7 @@ import paths  # noqa: E402
 CONFIG_PATH = paths.CONFIG_PATH
 CACHE_PATH = paths.CACHE_PATH
 KLIK_DIR = os.path.join(paths.USER, "_klik")
-WATCH = [R.USER_DB, R.USER_ICONS_JSON]   # aendres de, genindlaeses genkendelsen
+WATCH = [R.USER_DB, R.USER_ICONS_JSON, R.SHARED_DB, R.SHARED_ICONS_JSON]   # aendres de, genindlaeses genkendelsen
 DEFAULT_CONFIG = {
     "game_monitor": "auto",    # "auto" = skaermen laengst til venstre, ellers 1, 2, ...
     "window_monitor": "auto",  # "auto" = en anden skaerm end spillets
@@ -347,6 +347,23 @@ def main():
     user_mtimes = mtimes()
     reloading = [False]
     message = [None, 0.0]       # (tekst, til tidspunkt)
+
+    def sync_loop():
+        """Henter faelles rettelser fra udgiveren ved start og hvert 10. minut."""
+        try:
+            import sync
+        except Exception:
+            return
+        time.sleep(3)
+        while True:
+            try:
+                msg = sync.check()
+                if msg:
+                    message[:] = [msg, time.time() + 15]
+            except Exception:
+                pass
+            time.sleep(600)
+    threading.Thread(target=sync_loop, daemon=True).start()
     if os.environ.get("ROBRUN_UPDATED"):
         message[:] = ["Opdateret til version %s" % os.environ["ROBRUN_UPDATED"], time.time() + 120]
 
@@ -409,9 +426,9 @@ def main():
                 elif ev.key == pygame.K_f:
                     show_fps = not show_fps
                 elif ev.key == pygame.K_s:
-                    subprocess.Popen(paths.script_cmd("sets_dialog.py"))
+                    subprocess.Popen(paths.script_cmd("menu.py") + ["sets"])
                 elif ev.key == pygame.K_e:
-                    subprocess.Popen(paths.script_cmd("editor.py"))
+                    subprocess.Popen(paths.script_cmd("menu.py") + ["add"])
             elif ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1:
                 on_click(ev.pos[0], ev.pos[1], last_shown[0], last_shown[1])
 
@@ -453,7 +470,7 @@ def main():
                 pygame.draw.rect(screen, green, (int(x * s), int(y * s), int(w * s), int(h * s)), 3)
             if show_fps:
                 txt = ("v" + paths.version() + "   %d fps   (optagelse %d fps, %s)   GEM: %d     Klik paa felt = ret   "
-                       "S = sets  E = editor  F = fps  Q = luk") % (fps, capture.cap_fps, capture.backend, len(keep))
+                       "S = sets  E = menu  F = fps  Q = luk") % (fps, capture.cap_fps, capture.backend, len(keep))
                 img = font.render(txt, True, (255, 255, 255), (0, 0, 0))
                 screen.blit(img, (10, 10))
             if message[0] and time.time() < message[1]:

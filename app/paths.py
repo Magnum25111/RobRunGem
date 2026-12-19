@@ -11,6 +11,7 @@ USERDIR = os.environ.get("ROBRUN_USERDIR") or ""
 CONFIG_PATH = os.path.join(USERDIR or HERE, "config.json")
 CACHE_PATH = os.path.join(USERDIR or HERE, "seen_cache.json")
 USER = os.path.join(USERDIR or ROOT, "mine_rettelser")
+SHARED = os.path.join(USERDIR or ROOT, "faelles")      # rettelser hentet fra udgiveren (Magnus)
 
 
 def script_cmd(name):

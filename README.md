@@ -17,7 +17,7 @@ Viser live på din anden skærm, hvilke items i din vault du skal **gemme** til 
 - Luk programmet med **Q** (mens vinduet er fremme) eller dobbeltklik på `app\stop.bat`.
 - Åbn vaulten. Det du skal **gemme**, får en grøn ramme. Alt andet er umarkeret.
 - Øverst til venstre står fps (videoens hastighed) og optagelsens hastighed.
-- Taster i videovinduet: **S** = vælg sets, **E** = editor, **F** = vis/skjul fps, **Q** = luk.
+- Taster i videovinduet: **S** = sets, **E** = menu, **F** = vis/skjul fps, **Q** = luk.
 - Items, programmet har set før, huskes (fil: `app/seen_cache.json`), så de vises øjeblikkeligt.
 
 ## Ret selv (uden at kode)
@@ -26,11 +26,12 @@ Viser live på din anden skærm, hvilke items i din vault du skal **gemme** til 
 - **Ikke collectable (marker aldrig)**: feltet bliver aldrig markeret igen.
 - **Nyt item ...**: opret et nyt item og vælg hvilke sets det er med i.
 
-**Tast E** åbner editoren:
-- Sets: nyt set, omdøb, slet, kasse (Basis/Rare/Unique) og værdi.
-- Items i et set: tilføj (eksisterende eller nyt), fjern, antal, omdøb.
-- **Egne ikoner**: se og slet de ikoner, du har lært programmet.
-- **Nulstil til standard** sletter dine set-rettelser.
+**Menuen** (tast **E** eller **S** i videovinduet) samler alt:
+- **Sets**: alle sets med billeder. Sæt flueben ved dem, du samler på. "Ret set" ændrer navn, kasse, værdi og items.
+- **Items**: søg i alle items. Gul tekst = programmet mangler et (nyt) ikon. "Ret" ændrer navn og sets.
+- **Tilføj nyt**: guide til nyt item, nyt set eller at lære et ikon fra et skærmbillede.
+- **Mine ikoner**: se og slet de ikoner, du har lært programmet.
+- **Del med alle**: udgiveren deler sine rettelser, og alle andre henter dem automatisk (ved start og hvert 10. minut).
 
 Alt gemmes med det samme i mappen `mine_rettelser`, og programmet indlæser det selv efter et sekund. Mappen bliver ikke overskrevet, når du pakker en ny version ud.
 
@@ -58,7 +59,8 @@ Bemærk: når du klikker i videovinduet, får det fokus. Klik tilbage i spillet 
 ## Filer
 - `app/app.py` – live-videoen
 - `app/sets_dialog.py` – vinduet til at vælge sets (tast S)
-- `app/editor.py` – editoren (tast E)
+- `app/menu.py` – menuen (tast E/S)
+- `app/sync.py` – deling af rettelser
 - `app/item_dialog.py` – rettevinduet (klik på et felt)
 - `mine_rettelser/` – dine egne rettelser og ikoner (laves automatisk)
 - `app/recognizer.py` – genkendelsen

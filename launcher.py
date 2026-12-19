@@ -257,8 +257,8 @@ def show_error(title, text):
         print(title, text)
 
 
-def run_script(path):
-    sys.argv = [path]
+def run_script(path, extra=()):
+    sys.argv = [path] + list(extra)
     sys.path.insert(0, os.path.dirname(path))
     runpy.run_path(path, run_name="__main__")
 
@@ -281,10 +281,14 @@ def main():
     os.environ["ROBRUN_USERDIR"] = USERDIR
     if FROZEN:
         os.environ["ROBRUN_LAUNCHER"] = sys.executable
+    for p in (os.path.join(EXE_DIR, "update_source.json"), os.path.join(BUNDLED, "update_source.json")):
+        if os.path.exists(p):
+            os.environ.setdefault("ROBRUN_SOURCE", p)   # bruges til at hente faelles rettelser
+            break
     args = sys.argv[1:]
     try:
         if args[:1] == ["--script"] and len(args) > 1:
-            run_script(args[1])
+            run_script(args[1], args[2:])
             return
         if args[:1] == ["--stop"]:
             stop_others()
