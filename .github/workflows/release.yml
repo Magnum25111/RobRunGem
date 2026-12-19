@@ -5,6 +5,11 @@ on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Versionsnummer, fx 1.0.1 (tomt = kun proevebygning, ingen udgivelse)"
+        required: false
+        default: ""
 permissions:
   contents: write
 jobs:
@@ -21,7 +26,8 @@ jobs:
           UPDATE_TOKEN: ${{ secrets.UPDATE_TOKEN }}
         run: |
           $v = "${{ github.ref_name }}".TrimStart("v")
-          if ("${{ github.ref_type }}" -ne "tag") { $v = (Get-Content version.json | ConvertFrom-Json).version }
+          if ("${{ github.ref_type }}" -ne "tag") { $v = "${{ inputs.version }}" }
+          if (-not $v) { $v = (Get-Content version.json | ConvertFrom-Json).version; "PUBLISH=0" | Out-File -Append $env:GITHUB_ENV } else { "PUBLISH=1" | Out-File -Append $env:GITHUB_ENV }
           "{`"version`": `"$v`"}" | Set-Content -Encoding utf8NoBOM version.json
           # privat projekt: laese-noeglen (kun Contents: read paa dette projekt) kommer fra hemmeligheden UPDATE_TOKEN
           $src = @{ repo = "${{ github.repository }}" }
@@ -63,13 +69,13 @@ jobs:
           if ($p.ExitCode -ne 0) { Get-Content "$env:APPDATA\RobRunGem\selftest.txt"; exit 1 }
           Get-Content "$env:APPDATA\RobRunGem\selftest.txt"
       - name: Udgiv
-        if: github.ref_type == 'tag'
+        if: env.PUBLISH == '1'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${{ github.ref_name }}" build\out\RobRunGem-Setup.exe $env:ZIP manifest.json `
-            --title "Rob Run Gem $env:VERSION" --notes-file build\notes.md
+          gh release create "v$env:VERSION" build\out\RobRunGem-Setup.exe $env:ZIP manifest.json `
+            --target "${{ github.sha }}" --title "Rob Run Gem $env:VERSION" --notes-file build\notes.md
       - uses: actions/upload-artifact@v4
         with:
           name: RobRunGem-${{ env.VERSION }}
