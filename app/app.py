@@ -436,6 +436,13 @@ def main():
         now = time.time()
         if now - last_cfg_check > 1:
             last_cfg_check = now
+            stop_flag = os.path.join(paths.USERDIR or HERE, "stop.flag")
+            if os.path.exists(stop_flag):          # "Luk Rob Run Gem"
+                try:
+                    os.remove(stop_flag)
+                except OSError:
+                    pass
+                running = False
             if os.path.exists(CONFIG_PATH) and os.path.getmtime(CONFIG_PATH) != cfg_mtime:
                 cfg_mtime = os.path.getmtime(CONFIG_PATH)
                 c2 = load_config()

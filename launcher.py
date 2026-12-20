@@ -17,7 +17,6 @@ import json
 import os
 import runpy
 import shutil
-import subprocess
 import sys
 import tempfile
 import threading
@@ -240,21 +239,11 @@ def check_update():
 
 
 def install_full(src, man):
-    """Den nye version kraever en ny .exe: hent installeren og koer den stille."""
-    prog = Progress("Henter ny version %s (fuld) ..." % man["version"])
-    try:
-        path = os.path.join(tempfile.gettempdir(), "RobRunGem-Setup.exe")
-        with src.open(man.get("setup", "RobRunGem-Setup.exe"), man["version"], 30) as r, open(path, "wb") as f:
-            shutil.copyfileobj(r, f)
-        prog.done = True
-        subprocess.Popen([path, "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"])
-        sys.exit(0)
-    except SystemExit:
-        raise
-    except Exception as e:
-        log("fuld opdatering fejlede: %s" % e)
-    finally:
-        prog.done = True
+    """Den nye version kraever en ny download af hele programmet. Vi henter og starter ALDRIG selv
+    et program fra nettet: brugeren faar besked og kan hente det selv."""
+    log("version %s kraever ny download af hele programmet" % man["version"])
+    show_error("Rob Run Gem", "Der er en ny version (%s), som kræver at du henter programmet igen.\n"
+               "Spørg den, der sendte dig programmet, om den nye zip-fil." % man["version"])
 
 
 def show_error(title, text):
@@ -274,13 +263,10 @@ def run_script(path, extra=()):
 
 
 def stop_others():
-    """Lukker andre kørende kopier af programmet (kun dem fra programmets egen mappe)."""
-    if os.name != "nt":
-        return
-    ps = ("Get-Process pythonw,python,RobRunGem -ErrorAction SilentlyContinue | "
-          "Where-Object { $_.Path -like '%s*' -and $_.Id -ne %d } | Stop-Process -Force") % (
-        EXE_DIR.replace("'", "''"), os.getpid())
-    subprocess.call(["powershell", "-NoProfile", "-Command", ps], creationflags=0x08000000)
+    """Beder det kørende program om at lukke (via en lille fil, som programmet selv holder øje med)."""
+    os.makedirs(USERDIR, exist_ok=True)
+    with open(os.path.join(USERDIR, "stop.flag"), "w") as f:
+        f.write(str(time.time()))
 
 
 def single_instance():
@@ -319,6 +305,10 @@ def main():
             show_error("Rob Run Gem", "Programmet kører allerede i baggrunden.\n"
                        "Det dukker op på din anden skærm, når du åbner vault eller inventory.")
             return
+        try:
+            os.remove(os.path.join(USERDIR, "stop.flag"))   # gammel lukke-besked
+        except OSError:
+            pass
         if "--no-update" not in args:
             check_update()
         d = current_dir()

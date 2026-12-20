@@ -1,5 +1,5 @@
 # Laver en ny udgivelse, naar der pushes et tag som v1.0.1.
-# Bygger RobRunGem-Setup.exe (med Pythons officielle pythonw.exe) og en lille opdateringspakke, som programmet selv henter.
+# Bygger RobRunGem.zip (scripts + data; bruger brugerens egen Python) og en lille opdateringspakke, som programmet selv henter.
 name: release
 on:
   push:
@@ -36,31 +36,6 @@ jobs:
           $rt = (Select-String -Path launcher.py -Pattern '^RUNTIME = (\d+)').Matches[0].Groups[1].Value
           "VERSION=$v" | Out-File -Append $env:GITHUB_ENV
           "RUNTIME=$rt" | Out-File -Append $env:GITHUB_ENV
-      - name: Byg program (Pythons officielle signerede filer, ingen hjemmelavet exe)
-        shell: pwsh
-        run: |
-          $pv = python -c "import platform;print(platform.python_version())"
-          $short = python -c "import sys;print(f'{sys.version_info[0]}{sys.version_info[1]}')"
-          $d = "dist\RobRunGem"
-          New-Item -ItemType Directory -Force $d | Out-Null
-          Invoke-WebRequest "https://www.python.org/ftp/python/$pv/python-$pv-embed-amd64.zip" -OutFile embed.zip
-          Expand-Archive embed.zip -DestinationPath $d
-          # tkinter (bruges af menuen) fra den officielle Python-installation
-          $py = $env:pythonLocation
-          Copy-Item "$py\Lib\tkinter" "$d\Lib\tkinter" -Recurse
-          Copy-Item "$py\tcl" "$d\tcl" -Recurse
-          # _tkinter.pyd + alle de DLL'er den skal bruge (tcl/tk, zlib ...), som ikke allerede er med
-          Get-ChildItem "$py\DLLs" -Include *.dll,_tkinter.pyd -File -Recurse | Where-Object { -not (Test-Path (Join-Path $d $_.Name)) } |
-            ForEach-Object { Copy-Item $_.FullName $d; Write-Host "kopieret: $($_.Name)" }
-          "python$short.zip`n.`nLib`nLib\site-packages`nimport site" | Set-Content -Encoding ascii "$d\python$short._pth"
-          python -m pip install --upgrade pip
-          python -m pip install --only-binary=:all: --target "$d\Lib\site-packages" opencv-python numpy mss pygame-ce dxcam comtypes
-          Get-ChildItem "$d\Lib\site-packages" -Recurse -Directory -Filter __pycache__ | Remove-Item -Recurse -Force
-          Copy-Item launcher.py, update_source.json $d
-          pip install pillow
-          python build\make_icon.py "$d\robrun.ico"
-          $sig = Get-AuthenticodeSignature "$d\pythonw.exe"
-          Write-Host "pythonw.exe signatur: $($sig.Status) $($sig.SignerCertificate.Subject)"
       - name: Opdateringspakke
         shell: pwsh
         run: |
@@ -73,32 +48,24 @@ jobs:
           @{ version = $env:VERSION; runtime = [int]$env:RUNTIME; zip = $zip; sha256 = $sha; setup = "RobRunGem-Setup.exe" } |
             ConvertTo-Json | Set-Content -Encoding utf8NoBOM manifest.json
           "ZIP=$zip" | Out-File -Append $env:GITHUB_ENV
-      - name: Installer
+      - name: Programmet som zip (kun scripts og data, bruger din egen Python)
         shell: pwsh
         run: |
-          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$env:VERSION" build\installer.iss
-      - name: Zip-version (uden installationsprogram)
-        shell: pwsh
-        run: |
-          $p = "dist\portable\RobRunGem"
+          $p = "dist\light\RobRunGem"
           New-Item -ItemType Directory -Force $p | Out-Null
-          Copy-Item -Recurse dist\RobRunGem\* $p
-          Copy-Item -Recurse dist\bundled "$p\bundled"
-          foreach ($x in @(@("Start Rob Run Gem", ""), @("Rob Run Gem - Menu", " --menu"), @("Luk Rob Run Gem", " --stop"))) {
-            "@echo off`r`ncd /d `"%~dp0RobRunGem`"`r`nstart `"`" `"%~dp0RobRunGem\pythonw.exe`" `"%~dp0RobRunGem\launcher.py`"$($x[1])" |
-              Set-Content -Encoding ascii "dist\portable\$($x[0]).bat"
-          }
-          "Pak hele mappen ud (fx til Dokumenter) og dobbeltklik paa 'Start Rob Run Gem.bat'.`r`nMenuen: 'Rob Run Gem - Menu.bat'. Luk: 'Luk Rob Run Gem.bat'.`r`nProgrammet opdaterer sig selv, naar det starter." | Set-Content -Encoding utf8 "dist\portable\LAES MIG.txt"
-          Compress-Archive -Path dist\portable\* -DestinationPath "RobRunGem-zip.zip"
+          Copy-Item -Recurse app, data, launcher.py, version.json, update_source.json $p
+          Get-ChildItem $p -Recurse -Include __pycache__,config.json,seen_cache.json,*.bat | Remove-Item -Recurse -Force
+          Copy-Item build\light\*.bat $p
+          Copy-Item "build\light\LAES MIG.txt" $p
+          Compress-Archive -Path dist\light\* -DestinationPath "RobRunGem.zip"
       - name: Test at programmet starter
         shell: pwsh
         env:
           ROBRUN_NO_DIALOG: "1"
         run: |
-          & dist\RobRunGem\python.exe -c "import tkinter, tkinter.filedialog, cv2, numpy, pygame, mss; print('imports ok', tkinter.TkVersion)"
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-          & dist\RobRunGem\python.exe dist\RobRunGem\launcher.py --script "$PWD\build\selftest.py"
+          python -m pip install --only-binary=:all: -r app\requirements.txt dxcam
+          python -c "import tkinter, tkinter.filedialog, cv2, numpy, pygame, mss; print('imports ok', tkinter.TkVersion)"
+          python dist\light\RobRunGem\launcher.py --script "$PWD\build\selftest.py"
           $code = $LASTEXITCODE
           Get-Content "$env:APPDATA\RobRunGem\selftest.txt" -ErrorAction SilentlyContinue
           Get-Content "$env:APPDATA\RobRunGem\log.txt" -ErrorAction SilentlyContinue
@@ -110,7 +77,7 @@ jobs:
           $mp = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"
           Get-MpComputerStatus | Format-List AntivirusEnabled,RealTimeProtectionEnabled,AntivirusSignatureVersion
           & $mp -SignatureUpdate | Out-Null
-          foreach ($f in @("build\out\RobRunGem-Setup.exe", "RobRunGem-zip.zip", $env:ZIP)) {
+          foreach ($f in @("RobRunGem.zip", $env:ZIP)) {
             Write-Host "== $f"
             & $mp -Scan -ScanType 3 -File "$PWD\$f" -DisableRemediation
             Write-Host "exit $LASTEXITCODE (0 = intet fundet, 2 = trussel fundet)"
@@ -121,12 +88,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v$env:VERSION" build\out\RobRunGem-Setup.exe RobRunGem-zip.zip $env:ZIP manifest.json `
+          gh release create "v$env:VERSION" RobRunGem.zip $env:ZIP manifest.json `
             --target "${{ github.sha }}" --title "Rob Run Gem $env:VERSION" --notes-file build\notes.md
       - uses: actions/upload-artifact@v4
         with:
           name: RobRunGem-${{ env.VERSION }}
           path: |
-            build/out/RobRunGem-Setup.exe
+            RobRunGem.zip
             RobRunGem-app-*.zip
             manifest.json

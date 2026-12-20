@@ -1,0 +1,7 @@
+Rob Run Gem
+
+1. Har du ikke Python: hent det fra https://www.python.org/downloads/ og saet flueben i "Add python.exe to PATH".
+2. Dobbeltklik paa "Start Rob Run Gem.bat". Foerste gang tager det et minut.
+3. Menuen: "Rob Run Gem - Menu.bat". Luk programmet: "Luk Rob Run Gem.bat".
+
+Programmet opdaterer sig selv, naar det starter. Det laeser kun skaermbilledet.
