@@ -258,6 +258,9 @@ def install_full(src, man):
 
 
 def show_error(title, text):
+    if os.environ.get("ROBRUN_NO_DIALOG"):
+        print(title, text)
+        return
     try:
         ctypes.windll.user32.MessageBoxW(None, text, title, 0x10)
     except Exception:

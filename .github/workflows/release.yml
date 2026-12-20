@@ -76,12 +76,18 @@ jobs:
         run: |
           if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$env:VERSION" build\installer.iss
-      - name: Test at exe'en starter
+      - name: Test at programmet starter
         shell: pwsh
+        env:
+          ROBRUN_NO_DIALOG: "1"
         run: |
-          $p = Start-Process dist\RobRunGem\python.exe -ArgumentList "$PWD\dist\RobRunGem\launcher.py","--script","$PWD\build\selftest.py" -PassThru -Wait
-          if ($p.ExitCode -ne 0) { Get-Content "$env:APPDATA\RobRunGem\selftest.txt"; exit 1 }
-          Get-Content "$env:APPDATA\RobRunGem\selftest.txt"
+          & dist\RobRunGem\python.exe -c "import tkinter, tkinter.filedialog, cv2, numpy, pygame, mss; print('imports ok', tkinter.TkVersion)"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          & dist\RobRunGem\python.exe dist\RobRunGem\launcher.py --script "$PWD\build\selftest.py"
+          $code = $LASTEXITCODE
+          Get-Content "$env:APPDATA\RobRunGem\selftest.txt" -ErrorAction SilentlyContinue
+          Get-Content "$env:APPDATA\RobRunGem\log.txt" -ErrorAction SilentlyContinue
+          if ($code -ne 0) { exit 1 }
       - name: Virusscan med Windows Defender (kun til information)
         continue-on-error: true
         shell: pwsh
