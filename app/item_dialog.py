@@ -16,6 +16,7 @@ import cv2
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import paths  # noqa: E402
 import recognizer as R  # noqa: E402
 import editor  # noqa: E402
 
