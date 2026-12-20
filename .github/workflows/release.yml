@@ -78,6 +78,19 @@ jobs:
         run: |
           if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$env:VERSION" build\installer.iss
+      - name: Zip-version (uden installationsprogram)
+        shell: pwsh
+        run: |
+          $p = "dist\portable\RobRunGem"
+          New-Item -ItemType Directory -Force $p | Out-Null
+          Copy-Item -Recurse dist\RobRunGem\* $p
+          Copy-Item -Recurse dist\bundled "$p\bundled"
+          foreach ($x in @(@("Start Rob Run Gem", ""), @("Rob Run Gem - Menu", " --menu"), @("Luk Rob Run Gem", " --stop"))) {
+            "@echo off`r`ncd /d `"%~dp0RobRunGem`"`r`nstart `"`" `"%~dp0RobRunGem\pythonw.exe`" `"%~dp0RobRunGem\launcher.py`"$($x[1])" |
+              Set-Content -Encoding ascii "dist\portable\$($x[0]).bat"
+          }
+          "Pak hele mappen ud (fx til Dokumenter) og dobbeltklik paa 'Start Rob Run Gem.bat'.`r`nMenuen: 'Rob Run Gem - Menu.bat'. Luk: 'Luk Rob Run Gem.bat'.`r`nProgrammet opdaterer sig selv, naar det starter." | Set-Content -Encoding utf8 "dist\portable\LAES MIG.txt"
+          Compress-Archive -Path dist\portable\* -DestinationPath "RobRunGem-zip.zip"
       - name: Test at programmet starter
         shell: pwsh
         env:
@@ -97,7 +110,7 @@ jobs:
           $mp = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"
           Get-MpComputerStatus | Format-List AntivirusEnabled,RealTimeProtectionEnabled,AntivirusSignatureVersion
           & $mp -SignatureUpdate | Out-Null
-          foreach ($f in @("build\out\RobRunGem-Setup.exe", $env:ZIP)) {
+          foreach ($f in @("build\out\RobRunGem-Setup.exe", "RobRunGem-zip.zip", $env:ZIP)) {
             Write-Host "== $f"
             & $mp -Scan -ScanType 3 -File "$PWD\$f" -DisableRemediation
             Write-Host "exit $LASTEXITCODE (0 = intet fundet, 2 = trussel fundet)"
@@ -108,7 +121,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v$env:VERSION" build\out\RobRunGem-Setup.exe $env:ZIP manifest.json `
+          gh release create "v$env:VERSION" build\out\RobRunGem-Setup.exe RobRunGem-zip.zip $env:ZIP manifest.json `
             --target "${{ github.sha }}" --title "Rob Run Gem $env:VERSION" --notes-file build\notes.md
       - uses: actions/upload-artifact@v4
         with:
