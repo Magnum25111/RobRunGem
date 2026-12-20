@@ -34,8 +34,10 @@ Type: filesandordirs; Name: "{app}\bundled"
 
 [Icons]
 Name: "{group}\Rob Run Gem"; Filename: "{app}\RobRunGem.exe"
+Name: "{group}\Rob Run Gem - Menu"; Filename: "{app}\RobRunGem.exe"; Parameters: "--menu"
 Name: "{group}\Luk Rob Run Gem"; Filename: "{app}\RobRunGem.exe"; Parameters: "--stop"
 Name: "{userdesktop}\Rob Run Gem"; Filename: "{app}\RobRunGem.exe"; Tasks: desktopicon
+Name: "{userdesktop}\Rob Run Gem - Menu"; Filename: "{app}\RobRunGem.exe"; Parameters: "--menu"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\RobRunGem.exe"; Description: "Start Rob Run Gem nu"; Flags: nowait postinstall

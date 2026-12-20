@@ -45,7 +45,7 @@ try:
 except Exception:
     pass
 
-RUNTIME = 2          # haeves kun hvis .exe-filen selv skal skiftes (nye biblioteker)
+RUNTIME = 3          # haeves kun hvis .exe-filen selv skal skiftes (nye biblioteker)
 APPNAME = "RobRunGem"
 FROZEN = getattr(sys, "frozen", False)
 EXE_DIR = os.path.dirname(sys.executable if FROZEN else os.path.abspath(__file__))
@@ -293,6 +293,9 @@ def main():
     try:
         if args[:1] == ["--script"] and len(args) > 1:
             run_script(args[1], args[2:])
+            return
+        if args[:1] == ["--menu"]:          # genvejen "Rob Run Gem - Menu"
+            run_script(os.path.join(current_dir(), "app", "menu.py"), args[1:])
             return
         if args[:1] == ["--stop"]:
             stop_others()
