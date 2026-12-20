@@ -31,16 +31,22 @@ Source: "..\dist\bundled\*"; DestDir: "{app}\bundled"; Flags: ignoreversion recu
 
 [InstallDelete]
 Type: filesandordirs; Name: "{app}\bundled"
+; rester fra aeldre versioner (RobRunGem.exe lavet med PyInstaller)
+Type: filesandordirs; Name: "{app}\_internal"
+Type: files; Name: "{app}\RobRunGem.exe"
 
 [Icons]
-Name: "{group}\Rob Run Gem"; Filename: "{app}\RobRunGem.exe"
-Name: "{group}\Rob Run Gem - Menu"; Filename: "{app}\RobRunGem.exe"; Parameters: "--menu"
-Name: "{group}\Luk Rob Run Gem"; Filename: "{app}\RobRunGem.exe"; Parameters: "--stop"
-Name: "{userdesktop}\Rob Run Gem"; Filename: "{app}\RobRunGem.exe"; Tasks: desktopicon
-Name: "{userdesktop}\Rob Run Gem - Menu"; Filename: "{app}\RobRunGem.exe"; Parameters: "--menu"; Tasks: desktopicon
+Name: "{group}\Rob Run Gem"; Filename: "{app}\pythonw.exe"; Parameters: """{app}\launcher.py"""; WorkingDir: "{app}"; IconFilename: "{app}\robrun.ico"
+Name: "{group}\Rob Run Gem - Menu"; Filename: "{app}\pythonw.exe"; Parameters: """{app}\launcher.py"" --menu"; WorkingDir: "{app}"; IconFilename: "{app}\robrun.ico"
+Name: "{group}\Luk Rob Run Gem"; Filename: "{app}\pythonw.exe"; Parameters: """{app}\launcher.py"" --stop"; WorkingDir: "{app}"; IconFilename: "{app}\robrun.ico"
+Name: "{userdesktop}\Rob Run Gem"; Filename: "{app}\pythonw.exe"; Parameters: """{app}\launcher.py"""; WorkingDir: "{app}"; IconFilename: "{app}\robrun.ico"; Tasks: desktopicon
+Name: "{userdesktop}\Rob Run Gem - Menu"; Filename: "{app}\pythonw.exe"; Parameters: """{app}\launcher.py"" --menu"; WorkingDir: "{app}"; IconFilename: "{app}\robrun.ico"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\RobRunGem.exe"; Description: "Start Rob Run Gem nu"; Flags: nowait postinstall
+Filename: "{app}\pythonw.exe"; Parameters: """{app}\launcher.py"""; WorkingDir: "{app}"; Description: "Start Rob Run Gem nu"; Flags: nowait postinstall
 
 [UninstallRun]
-Filename: "{app}\RobRunGem.exe"; Parameters: "--stop"; Flags: runhidden; RunOnceId: "StopApp"
+Filename: "{app}\pythonw.exe"; Parameters: """{app}\launcher.py"" --stop"; Flags: runhidden; RunOnceId: "StopApp"
+
+[UninstallDelete]
+Type: filesandordirs; Name: "{app}"

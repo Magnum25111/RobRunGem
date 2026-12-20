@@ -17,7 +17,11 @@ SHARED = os.path.join(USERDIR or ROOT, "faelles")      # rettelser hentet fra ud
 def script_cmd(name):
     """Kommando der starter et af programmets smaa vinduer (editor, sets, ret felt)."""
     path = os.path.join(HERE, name)
-    exe = os.environ.get("ROBRUN_LAUNCHER")
+    cmd = os.environ.get("ROBRUN_LAUNCHER_CMD")
+    if cmd:
+        import json
+        return json.loads(cmd) + ["--script", path]
+    exe = os.environ.get("ROBRUN_LAUNCHER")      # aeldre version (RobRunGem.exe)
     if exe:
         return [exe, "--script", path]
     return [sys.executable.replace("python.exe", "pythonw.exe"), path]

@@ -1,4 +1,6 @@
-"""RobRunGem.exe - starter programmet og holder det opdateret.
+"""Rob Run Gem - starter programmet og holder det opdateret.
+
+Køres af Pythons officielle (signerede) pythonw.exe, som installeres sammen med programmet.
 
 Ved hver start:
   1. Tjekker (hurtigt, max et par sekunder) om der er en ny version paa GitHub.
@@ -45,11 +47,12 @@ try:
 except Exception:
     pass
 
-RUNTIME = 3          # haeves kun hvis .exe-filen selv skal skiftes (nye biblioteker)
+RUNTIME = 4          # haeves kun hvis .exe-filen selv skal skiftes (nye biblioteker)
 APPNAME = "RobRunGem"
 FROZEN = getattr(sys, "frozen", False)
 EXE_DIR = os.path.dirname(sys.executable if FROZEN else os.path.abspath(__file__))
-BUNDLED = os.path.join(EXE_DIR, "bundled") if FROZEN else EXE_DIR   # versionen fra installationen
+# versionen fra installationen (ligger i "bundled" ved siden af, eller i samme mappe under udvikling)
+BUNDLED = os.path.join(EXE_DIR, "bundled") if os.path.isdir(os.path.join(EXE_DIR, "bundled")) else EXE_DIR
 USERDIR = os.path.join(os.environ.get("APPDATA") or os.path.expanduser("~"), APPNAME)
 VERSIONS = os.path.join(os.environ.get("LOCALAPPDATA") or USERDIR, APPNAME, "versions")
 LOG = os.path.join(USERDIR, "log.txt")
@@ -268,9 +271,13 @@ def run_script(path, extra=()):
 
 
 def stop_others():
-    if os.name == "nt":
-        subprocess.call(["taskkill", "/F", "/IM", APPNAME + ".exe", "/FI", "PID ne %d" % os.getpid()],
-                        creationflags=0x08000000)
+    """Lukker andre kørende kopier af programmet (kun dem fra programmets egen mappe)."""
+    if os.name != "nt":
+        return
+    ps = ("Get-Process pythonw,python,RobRunGem -ErrorAction SilentlyContinue | "
+          "Where-Object { $_.Path -like '%s*' -and $_.Id -ne %d } | Stop-Process -Force") % (
+        EXE_DIR.replace("'", "''"), os.getpid())
+    subprocess.call(["powershell", "-NoProfile", "-Command", ps], creationflags=0x08000000)
 
 
 def single_instance():
@@ -284,7 +291,12 @@ def main():
     os.makedirs(USERDIR, exist_ok=True)
     os.environ["ROBRUN_USERDIR"] = USERDIR
     if FROZEN:
-        os.environ["ROBRUN_LAUNCHER"] = sys.executable
+        os.environ["ROBRUN_LAUNCHER_CMD"] = json.dumps([sys.executable])
+    else:
+        exe = sys.executable
+        if exe.lower().endswith("python.exe") and os.path.exists(exe[:-10] + "pythonw.exe"):
+            exe = exe[:-10] + "pythonw.exe"
+        os.environ["ROBRUN_LAUNCHER_CMD"] = json.dumps([exe, os.path.abspath(__file__)])
     for p in (os.path.join(EXE_DIR, "update_source.json"), os.path.join(BUNDLED, "update_source.json")):
         if os.path.exists(p):
             os.environ.setdefault("ROBRUN_SOURCE", p)   # bruges til at hente faelles rettelser

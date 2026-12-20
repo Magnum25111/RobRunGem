@@ -1,5 +1,5 @@
 # Laver en ny udgivelse, naar der pushes et tag som v1.0.1.
-# Bygger RobRunGem.exe + RobRunGem-Setup.exe og en lille opdateringspakke, som programmet selv henter.
+# Bygger RobRunGem-Setup.exe (med Pythons officielle pythonw.exe) og en lille opdateringspakke, som programmet selv henter.
 name: release
 on:
   push:
@@ -36,15 +36,29 @@ jobs:
           $rt = (Select-String -Path launcher.py -Pattern '^RUNTIME = (\d+)').Matches[0].Groups[1].Value
           "VERSION=$v" | Out-File -Append $env:GITHUB_ENV
           "RUNTIME=$rt" | Out-File -Append $env:GITHUB_ENV
-      - name: Byg exe
+      - name: Byg program (Pythons officielle signerede filer, ingen hjemmelavet exe)
         shell: pwsh
         run: |
+          $pv = python -c "import platform;print(platform.python_version())"
+          $short = python -c "import sys;print(f'{sys.version_info[0]}{sys.version_info[1]}')"
+          $d = "dist\RobRunGem"
+          New-Item -ItemType Directory -Force $d | Out-Null
+          Invoke-WebRequest "https://www.python.org/ftp/python/$pv/python-$pv-embed-amd64.zip" -OutFile embed.zip
+          Expand-Archive embed.zip -DestinationPath $d
+          # tkinter (bruges af menuen) fra den officielle Python-installation
+          $py = $env:pythonLocation
+          Copy-Item "$py\Lib\tkinter" "$d\Lib\tkinter" -Recurse
+          Copy-Item "$py\tcl" "$d\tcl" -Recurse
+          Copy-Item "$py\DLLs\_tkinter.pyd", "$py\DLLs\tcl86t.dll", "$py\DLLs\tk86t.dll" $d
+          "python$short.zip`n.`nLib`nLib\site-packages`nimport site" | Set-Content -Encoding ascii "$d\python$short._pth"
           python -m pip install --upgrade pip
-          pip install pyinstaller opencv-python numpy mss pygame-ce dxcam comtypes
-          pyinstaller --noconfirm --windowed --name RobRunGem `
-            --collect-all cv2 --collect-all pygame --collect-all dxcam --collect-all comtypes `
-            --add-data "update_source.json;." launcher.py
-          Copy-Item update_source.json dist\RobRunGem\
+          python -m pip install --only-binary=:all: --target "$d\Lib\site-packages" opencv-python numpy mss pygame-ce dxcam comtypes
+          Get-ChildItem "$d\Lib\site-packages" -Recurse -Directory -Filter __pycache__ | Remove-Item -Recurse -Force
+          Copy-Item launcher.py, update_source.json $d
+          pip install pillow
+          python build\make_icon.py "$d\robrun.ico"
+          $sig = Get-AuthenticodeSignature "$d\pythonw.exe"
+          Write-Host "pythonw.exe signatur: $($sig.Status) $($sig.SignerCertificate.Subject)"
       - name: Opdateringspakke
         shell: pwsh
         run: |
@@ -65,9 +79,21 @@ jobs:
       - name: Test at exe'en starter
         shell: pwsh
         run: |
-          $p = Start-Process dist\RobRunGem\RobRunGem.exe -ArgumentList "--script","$PWD\build\selftest.py" -PassThru -Wait
+          $p = Start-Process dist\RobRunGem\python.exe -ArgumentList "$PWD\dist\RobRunGem\launcher.py","--script","$PWD\build\selftest.py" -PassThru -Wait
           if ($p.ExitCode -ne 0) { Get-Content "$env:APPDATA\RobRunGem\selftest.txt"; exit 1 }
           Get-Content "$env:APPDATA\RobRunGem\selftest.txt"
+      - name: Virusscan med Windows Defender (kun til information)
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $mp = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"
+          Get-MpComputerStatus | Format-List AntivirusEnabled,RealTimeProtectionEnabled,AntivirusSignatureVersion
+          & $mp -SignatureUpdate | Out-Null
+          foreach ($f in @("build\out\RobRunGem-Setup.exe", $env:ZIP)) {
+            Write-Host "== $f"
+            & $mp -Scan -ScanType 3 -File "$PWD\$f" -DisableRemediation
+            Write-Host "exit $LASTEXITCODE (0 = intet fundet, 2 = trussel fundet)"
+          }
       - name: Udgiv
         if: env.PUBLISH == '1'
         shell: pwsh
