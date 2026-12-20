@@ -396,6 +396,17 @@ def main():
                   open(os.path.join(KLIK_DIR, "felt.json"), "w", encoding="utf-8"))
         subprocess.Popen(paths.script_cmd("item_dialog.py"))
 
+    MENU_BTN = pygame.Rect(W - 130, 8, 120, 36)    # knap oeverst til hoejre i videoen
+    menu_opened = [0.0]
+    menu_lbl = font.render("MENU", True, (214, 242, 74))
+
+    def open_menu(page):
+        if time.time() - menu_opened[0] < 2:       # undgaa to menuer ved dobbeltklik
+            return
+        menu_opened[0] = time.time()
+        message[:] = ["Aabner menuen paa denne skaerm ...", time.time() + 3]
+        subprocess.Popen(paths.script_cmd("menu.py") + [page])
+
     last_shown = [None, 1.0]     # seneste viste billede og skala (til klik)
     visible = True
     set_visible(False)
@@ -415,11 +426,14 @@ def main():
                 elif ev.key == pygame.K_f:
                     show_fps = not show_fps
                 elif ev.key == pygame.K_s:
-                    subprocess.Popen(paths.script_cmd("menu.py") + ["sets"])
+                    open_menu("sets")
                 elif ev.key == pygame.K_e:
-                    subprocess.Popen(paths.script_cmd("menu.py") + ["add"])
+                    open_menu("add")
             elif ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1:
-                on_click(ev.pos[0], ev.pos[1], last_shown[0], last_shown[1])
+                if MENU_BTN.collidepoint(ev.pos):
+                    open_menu("sets")
+                else:
+                    on_click(ev.pos[0], ev.pos[1], last_shown[0], last_shown[1])
 
         # genindlaes set-valg hvis config.json er aendret (fra "vaelg sets")
         now = time.time()
@@ -464,6 +478,9 @@ def main():
             keep = recog.results
             for (x, y, w, h) in keep:
                 pygame.draw.rect(screen, green, (int(x * s), int(y * s), int(w * s), int(h * s)), 3)
+            pygame.draw.rect(screen, (30, 33, 38), MENU_BTN, border_radius=6)
+            pygame.draw.rect(screen, (214, 242, 74), MENU_BTN, 2, border_radius=6)
+            screen.blit(menu_lbl, menu_lbl.get_rect(center=MENU_BTN.center))
             if show_fps:
                 txt = ("v" + paths.version() + "   %d fps   (optagelse %d fps, %s)   GEM: %d     Klik paa felt = ret   "
                        "S = sets  E = menu  F = fps  Q = luk") % (fps, capture.cap_fps, capture.backend, len(keep))

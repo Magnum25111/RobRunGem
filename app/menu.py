@@ -234,7 +234,8 @@ class Menu:
         root.minsize(900, 560)
         try:
             root.attributes("-topmost", True)
-            root.after(800, lambda: root.attributes("-topmost", False))
+            root.lift()
+            root.focus_force()
         except Exception:
             pass
 
