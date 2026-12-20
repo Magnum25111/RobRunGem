@@ -49,7 +49,9 @@ jobs:
           $py = $env:pythonLocation
           Copy-Item "$py\Lib\tkinter" "$d\Lib\tkinter" -Recurse
           Copy-Item "$py\tcl" "$d\tcl" -Recurse
-          Copy-Item "$py\DLLs\_tkinter.pyd", "$py\DLLs\tcl86t.dll", "$py\DLLs\tk86t.dll" $d
+          # _tkinter.pyd + alle de DLL'er den skal bruge (tcl/tk, zlib ...), som ikke allerede er med
+          Get-ChildItem "$py\DLLs" -Include *.dll,_tkinter.pyd -File -Recurse | Where-Object { -not (Test-Path (Join-Path $d $_.Name)) } |
+            ForEach-Object { Copy-Item $_.FullName $d; Write-Host "kopieret: $($_.Name)" }
           "python$short.zip`n.`nLib`nLib\site-packages`nimport site" | Set-Content -Encoding ascii "$d\python$short._pth"
           python -m pip install --upgrade pip
           python -m pip install --only-binary=:all: --target "$d\Lib\site-packages" opencv-python numpy mss pygame-ce dxcam comtypes
