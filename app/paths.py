@@ -33,3 +33,33 @@ def version():
         return json.load(open(os.path.join(ROOT, "version.json"), encoding="utf-8"))["version"]
     except Exception:
         return "udvikling"
+
+
+def pick_monitors(mons, cfg):
+    """Returnerer (spillets skaerm, programmets skaerm). mons[0] er alle skaerme samlet (mss)."""
+    real = mons[1:] or mons
+    g = cfg.get("game_monitor", "auto")
+    game = min(real, key=lambda m: m["left"]) if g == "auto" else real[min(int(g), len(real)) - 1]
+    w = cfg.get("window_monitor", "auto")
+    if w == "auto":
+        others = [m for m in real if m is not game]
+        win = others[0] if others else game
+    else:
+        win = real[min(int(w), len(real)) - 1]
+    return game, win
+
+
+def window_pos(dx=120, dy=60):
+    """'+x+y' paa programmets skaerm (den anden skaerm), saa vinduer aldrig aabner bag spillet."""
+    try:
+        import json
+        import mss
+        try:
+            cfg = json.load(open(CONFIG_PATH, encoding="utf-8"))
+        except Exception:
+            cfg = {}
+        with mss.mss() as s:
+            _, win = pick_monitors(s.monitors, cfg)
+        return "+%d+%d" % (win["left"] + dx, win["top"] + dy)
+    except Exception:
+        return "+%d+%d" % (dx, dy)

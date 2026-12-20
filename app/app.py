@@ -61,18 +61,7 @@ def load_config():
     return cfg
 
 
-def pick_monitors(mons, cfg):
-    """Returnerer (spillets skaerm, vinduets skaerm). mons[0] er alle skaerme samlet."""
-    real = mons[1:] or mons
-    g = cfg.get("game_monitor", "auto")
-    game = min(real, key=lambda m: m["left"]) if g == "auto" else real[min(int(g), len(real)) - 1]
-    w = cfg.get("window_monitor", "auto")
-    if w == "auto":
-        others = [m for m in real if m is not game]
-        win = others[0] if others else game
-    else:
-        win = real[min(int(w), len(real)) - 1]
-    return game, win
+pick_monitors = paths.pick_monitors
 
 
 # ---------------------------------------------------------------- skaermoptagelse

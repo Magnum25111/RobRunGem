@@ -230,7 +230,7 @@ class Menu:
         self.icons = Icons()
         root.title("Rob Run Gem - Menu")
         root.configure(bg=BG)
-        root.geometry("1180x760+120+60")
+        root.geometry("1180x760" + paths.window_pos(120, 60))
         root.minsize(900, 560)
         try:
             root.attributes("-topmost", True)
@@ -628,7 +628,7 @@ class Dialog(tk.Toplevel):
         super().__init__(menu.root, bg=BG)
         self.menu, self.db = menu, menu.db
         self.title(title)
-        self.geometry(size)
+        self.geometry(size + "+%d+%d" % (menu.root.winfo_rootx() + 60, menu.root.winfo_rooty() + 30))
         self.transient(menu.root)
         self.grab_set()
         label(self, title, 16, True).pack(anchor="w", padx=20, pady=(16, 8))
@@ -907,7 +907,7 @@ def pick_item_visual(parent, menu, icon_bgra):
     """Vælg hvilket item et ikon er (søgbar liste med billeder). Returnerer slug, '_ikke_collectable' eller None."""
     w = tk.Toplevel(parent, bg=BG)
     w.title("Hvad er det?")
-    w.geometry("560x620")
+    w.geometry("560x620+%d+%d" % (parent.winfo_rootx() + 40, parent.winfo_rooty() + 30))
     w.transient(parent)
     w.grab_set()
     top = tk.Frame(w, bg=BG)

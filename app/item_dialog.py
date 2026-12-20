@@ -31,7 +31,7 @@ def main():
     root = tk.Tk()
     root.title("Ret felt")
     root.attributes("-topmost", True)
-    root.geometry("+200+150")
+    root.geometry(paths.window_pos(200, 150))
 
     top = ttk.Frame(root, padding=10)
     top.pack(fill="x")

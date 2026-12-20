@@ -47,6 +47,7 @@ def pick_sets(parent, db, title):
     w = tk.Toplevel(parent)
     w.title(title)
     w.attributes("-topmost", True)
+    w.geometry("+%d+%d" % (parent.winfo_rootx() + 40, parent.winfo_rooty() + 30))
     ttk.Label(w, text=title + "  (hold Ctrl for flere)", padding=8).pack(anchor="w")
     lb = tk.Listbox(w, selectmode="extended", width=90, height=20, exportselection=False)
     lb.pack(fill="both", expand=True, padx=8)
@@ -71,6 +72,7 @@ def pick_item(parent, db, title):
     w = tk.Toplevel(parent)
     w.title(title)
     w.attributes("-topmost", True)
+    w.geometry("+%d+%d" % (parent.winfo_rootx() + 40, parent.winfo_rooty() + 30))
     ttk.Label(w, text="Søg, eller skriv navnet på et nyt item:", padding=8).pack(anchor="w")
     q = tk.StringVar()
     e = ttk.Entry(w, textvariable=q, width=60)
@@ -133,6 +135,7 @@ def icons_window(parent, db):
     w = tk.Toplevel(parent)
     w.title("Egne ikoner (fra klik i videoen)")
     w.attributes("-topmost", True)
+    w.geometry("+%d+%d" % (parent.winfo_rootx() + 40, parent.winfo_rooty() + 30))
     lb = tk.Listbox(w, width=80, height=18, exportselection=False)
     lb.pack(fill="both", expand=True, padx=8, pady=8)
     lst = []
