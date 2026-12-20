@@ -36,6 +36,30 @@ ACCENT = "#d6f24a"      # samme limegrønne som i spillet
 WARN = "#f2b84a"
 RED = "#e25c5c"
 
+# Sjældenhed som i spillet: feltets baggrund går fra mørkegrå i toppen til farven i bunden
+RARITY = {            # navn i data: (dansk navn, farve i bunden af feltet)
+    "Common": ("Grå", "#5a5a58"),
+    "Uncommon": ("Grøn", "#2f6e26"),
+    "Epic": ("Lilla", "#74398a"),
+    "Legendary": ("Guld", "#b3961c"),
+    "Exotic": ("Rød", "#8f2a2a"),
+}
+TILE_TOP = (40, 40, 40)
+
+
+def base_rarity():
+    """Sjældenhed fra standardlisten, så den også virker i ældre rettelser/fælles lister."""
+    try:
+        d = json.load(open(os.path.join(paths.DATA, "collections.json"), encoding="utf-8"))
+        return {i["slug"]: i.get("rarity") for i in d["items"] if i.get("rarity")}
+    except Exception:
+        return {}
+
+
+def set_order(st):
+    """Rækkefølge som i spillets Collection Table: stak-items (x10) først, så resten."""
+    return sorted(st["items"], key=lambda e: e.get("qty", 1) == 1)
+
 
 # ---------------------------------------------------------------- data
 def load_cfg():
@@ -59,6 +83,7 @@ class Icons:
 
     def reload(self):
         self.cache.clear()
+        self.rarity = base_rarity()
         self.src = {}
         cdir = os.path.join(paths.DATA, "custom_icons")
         try:
@@ -85,25 +110,51 @@ class Icons:
             return os.path.join(paths.DATA, "icons", it["icon"] + ".webp")
         return None
 
+    def rarity_of(self, it):
+        if not isinstance(it, dict):
+            return None
+        r = it.get("rarity", self.rarity.get(it["slug"]))
+        return r if r in RARITY else None
+
     def photo(self, it_or_path, size=44, bg=CARD):
         p = it_or_path if isinstance(it_or_path, str) or it_or_path is None else self.path(it_or_path)
-        key = (p, size, bg)
+        rar = self.rarity_of(it_or_path)
+        key = (p, size, bg, rar)
         if key in self.cache:
             return self.cache[key]
         img = cv2.imread(p, cv2.IMREAD_UNCHANGED) if p else None
         rgb = tuple(int(bg[i:i + 2], 16) for i in (1, 3, 5))[::-1]
         canvas = np.full((size, size, 3), rgb, np.uint8)
+        if rar:
+            # farvet felt som i spillet: gradient fra mørkegrå (top) til sjældenhedsfarven (bund), runde hjørner
+            hx = RARITY[rar][1]
+            bot = np.array([int(hx[i:i + 2], 16) for i in (5, 3, 1)], np.float32)
+            top = np.array(TILE_TOP[::-1], np.float32)
+            t = (np.linspace(0, 1, size, dtype=np.float32) ** 1.4)[:, None]
+            grad = (top * (1 - t) + bot * t).astype(np.uint8)
+            mask = np.zeros((size, size), np.uint8)
+            r = max(2, size // 12)
+            cv2.rectangle(mask, (r, 0), (size - 1 - r, size - 1), 255, -1)
+            cv2.rectangle(mask, (0, r), (size - 1, size - 1 - r), 255, -1)
+            for cx, cy in ((r, r), (size - 1 - r, r), (r, size - 1 - r), (size - 1 - r, size - 1 - r)):
+                cv2.circle(mask, (cx, cy), r, 255, -1, cv2.LINE_AA)
+            m = mask[:, :, None].astype(np.float32) / 255
+            canvas = (grad[:, None, :] * m + canvas * (1 - m)).astype(np.uint8)
+            inner = int(size * 0.84)
+        else:
+            inner = size
         if img is not None:
             if img.ndim == 2:
                 img = cv2.cvtColor(img, cv2.COLOR_GRAY2BGR)
-            if img.shape[2] == 4:
-                a = img[:, :, 3:].astype(np.float32) / 255
-                img = (img[:, :, :3] * a + np.array(rgb, np.float32) * (1 - a)).astype(np.uint8)
-            s = min(size / img.shape[1], size / img.shape[0])
+            if img.shape[2] == 3:
+                img = np.dstack([img, np.full(img.shape[:2], 255, np.uint8)])
+            s = min(inner / img.shape[1], inner / img.shape[0])
             img = cv2.resize(img, (max(1, int(img.shape[1] * s)), max(1, int(img.shape[0] * s))),
                              interpolation=cv2.INTER_AREA)
             y0, x0 = (size - img.shape[0]) // 2, (size - img.shape[1]) // 2
-            canvas[y0:y0 + img.shape[0], x0:x0 + img.shape[1]] = img
+            roi = canvas[y0:y0 + img.shape[0], x0:x0 + img.shape[1]].astype(np.float32)
+            a = img[:, :, 3:].astype(np.float32) / 255
+            canvas[y0:y0 + img.shape[0], x0:x0 + img.shape[1]] = (img[:, :, :3] * a + roi * (1 - a)).astype(np.uint8)
         else:
             cv2.putText(canvas, "?", (size // 2 - 8, size // 2 + 9), cv2.FONT_HERSHEY_SIMPLEX, 0.9, (74, 184, 242), 2)
         ok, png = cv2.imencode(".png", canvas)
@@ -312,11 +363,11 @@ class Menu:
         row.pack(fill="x", pady=(6, 0), padx=(26, 0))
         if not st["items"]:
             label(row, "(ingen items endnu - tryk 'Ret set')", fg=MUTED).pack(side="left")
-        for e in st["items"]:
+        for e in set_order(st):
             it = self.item(e["slug"])
             cell = tk.Frame(row, bg=CARD)
             cell.pack(side="left", padx=(0, 14))
-            ph = self.icons.photo(it) if it else self.icons.photo(None)
+            ph = self.icons.photo(it, 56) if it else self.icons.photo(None, 56)
             tk.Label(cell, image=ph, bg=CARD).pack()
             t = (it["name"] if it else e["slug"]) + ("  ×%d" % e["qty"] if e.get("qty", 1) != 1 else "")
             label(cell, t, 9, wraplength=120).pack()
@@ -637,6 +688,15 @@ class ItemDialog(Dialog):
         self.it = it
         self.name = tk.StringVar(value=it["name"] if it else "")
         e = self.field("Navn:", self.name)
+        self.rar = tk.StringVar(value=(menu.icons.rarity_of(it) if it else None) or "")
+        rf = tk.Frame(self, bg=BG)
+        rf.pack(fill="x", padx=20, pady=4)
+        label(rf, "Farve:", width=14, anchor="w").pack(side="left")
+        for key, (txt, col) in [("", ("Ingen", MUTED))] + list(RARITY.items()):
+            tk.Radiobutton(rf, text=txt, value=key, variable=self.rar, bg=BG, fg=FG, selectcolor=col if key else PANEL,
+                           activebackground=BG, activeforeground=FG, indicatoron=False, relief="flat",
+                           padx=8, pady=2, highlightthickness=2, highlightbackground=col if key else BG,
+                           bd=0).pack(side="left", padx=2)
         label(self, "Hvilke sets er det med i?", 11, True).pack(anchor="w", padx=20, pady=(10, 0))
         cur = set(it["sets"]) if it else set()
         entries = [(s["id"], "%s:  %s" % (set_short(self.db, s["id"]), s["name"]), None)
@@ -666,6 +726,7 @@ class ItemDialog(Dialog):
             self.db["items"].append(it)
             self.it = it
         it["name"] = name
+        it["rarity"] = self.rar.get() or "none"
         chosen = {sid for sid, v in self.vars.items() if v.get()}
         for st in self.db["sets"]:
             has = any(e["slug"] == it["slug"] for e in st["items"])

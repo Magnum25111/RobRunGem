@@ -392,12 +392,12 @@
      "qty": 4
     },
     {
-     "slug": "premium-multitool",
-     "qty": 1
-    },
-    {
      "slug": "redolive-lighter",
      "qty": 2
+    },
+    {
+     "slug": "premium-multitool",
+     "qty": 1
     }
    ],
    "name": "Old Pocket Bottle + Premium Multitool + RedOlive Lighter"
@@ -407,6 +407,10 @@
    "crate": "Collection Crate",
    "crate_value": 50000,
    "items": [
+    {
+     "slug": "medications",
+     "qty": 10
+    },
     {
      "slug": "vial-with-supplements",
      "qty": 1
@@ -418,10 +422,6 @@
     {
      "slug": "ophthalmoscope",
      "qty": 1
-    },
-    {
-     "slug": "medications",
-     "qty": 10
     }
    ],
    "name": "Vial With Supplements + Vial With Vaccine + Ophthalmoscope"
@@ -431,6 +431,10 @@
    "crate": "Collection Crate",
    "crate_value": 50000,
    "items": [
+    {
+     "slug": "medications",
+     "qty": 10
+    },
     {
      "slug": "thermometer",
      "qty": 1
@@ -442,10 +446,6 @@
     {
      "slug": "burex-condoms",
      "qty": 1
-    },
-    {
-     "slug": "medications",
-     "qty": 10
     }
    ],
    "name": "Thermometer + Vial With Illegal Drug + Burex Condoms"
@@ -480,6 +480,10 @@
    "crate_value": 50000,
    "items": [
     {
+     "slug": "car-parts",
+     "qty": 10
+    },
+    {
      "slug": "spark-plugs",
      "qty": 1
     },
@@ -490,10 +494,6 @@
     {
      "slug": "dw-04",
      "qty": 1
-    },
-    {
-     "slug": "car-parts",
-     "qty": 10
     }
    ],
    "name": "Spark Plugs + Car Headlight + DW-04"
@@ -503,6 +503,10 @@
    "crate": "Collection Crate",
    "crate_value": 50000,
    "items": [
+    {
+     "slug": "car-parts",
+     "qty": 10
+    },
     {
      "slug": "cheap-car-stereo",
      "qty": 1
@@ -514,10 +518,6 @@
     {
      "slug": "hanging-dice",
      "qty": 1
-    },
-    {
-     "slug": "car-parts",
-     "qty": 10
     }
    ],
    "name": "Cheap Car Stereo + Affordable Dashcam + Hanging Dice"
@@ -527,6 +527,10 @@
    "crate": "Collection Crate",
    "crate_value": 50000,
    "items": [
+    {
+     "slug": "alcohol",
+     "qty": 10
+    },
     {
      "slug": "black-pirate-bottle",
      "qty": 1
@@ -538,10 +542,6 @@
     {
      "slug": "happy-forester-bottle",
      "qty": 1
-    },
-    {
-     "slug": "alcohol",
-     "qty": 10
     }
    ],
    "name": "Black Pirate Bottle + Severka Bottle + Happy Forester Bottle"
@@ -551,6 +551,10 @@
    "crate": "Collection Crate",
    "crate_value": 50000,
    "items": [
+    {
+     "slug": "alcohol",
+     "qty": 10
+    },
     {
      "slug": "fine-wine-bottle",
      "qty": 1
@@ -562,10 +566,6 @@
     {
      "slug": "omega-bottle",
      "qty": 1
-    },
-    {
-     "slug": "alcohol",
-     "qty": 10
     }
    ],
    "name": "Fine Wine Bottle + Diamond Breeze Bottle + Omega Bottle"
@@ -624,6 +624,10 @@
    "crate_value": 50000,
    "items": [
     {
+     "slug": "weapon-parts",
+     "qty": 10
+    },
+    {
      "slug": "gun-cleaning-kit",
      "qty": 1
     },
@@ -634,10 +638,6 @@
     {
      "slug": "basic-gunpowder-kit",
      "qty": 1
-    },
-    {
-     "slug": "weapon-parts",
-     "qty": 10
     }
    ],
    "name": "Gun Cleaning Kit + Gun Grease + Basic Gunpowder Kit"
@@ -647,6 +647,10 @@
    "crate": "Collection Crate",
    "crate_value": 50000,
    "items": [
+    {
+     "slug": "weapon-parts",
+     "qty": 10
+    },
     {
      "slug": "gyroscope",
      "qty": 1
@@ -658,10 +662,6 @@
     {
      "slug": "imperial-collectible-knife",
      "qty": 1
-    },
-    {
-     "slug": "weapon-parts",
-     "qty": 10
     }
    ],
    "name": "Gyroscope + Modern Compass + Imperial Collectible Knife"
@@ -671,6 +671,10 @@
    "crate": "Collection Crate",
    "crate_value": 50000,
    "items": [
+    {
+     "slug": "carabiner-set",
+     "qty": 10
+    },
     {
      "slug": "field-ration",
      "qty": 1
@@ -682,10 +686,6 @@
     {
      "slug": "binoculars",
      "qty": 1
-    },
-    {
-     "slug": "carabiner-set",
-     "qty": 10
     }
    ],
    "name": "Field Ration + Laser Rangefinder + Binoculars"
@@ -695,6 +695,10 @@
    "crate": "Collection Crate",
    "crate_value": 50000,
    "items": [
+    {
+     "slug": "costume-jewelry",
+     "qty": 10
+    },
     {
      "slug": "sugi-earrings",
      "qty": 1
@@ -706,10 +710,6 @@
     {
      "slug": "chipardi-necklace",
      "qty": 1
-    },
-    {
-     "slug": "costume-jewelry",
-     "qty": 10
     }
    ],
    "name": "SUGI Earrings + PEGIUET Watch + CHIPARDI Necklace"
@@ -719,6 +719,10 @@
    "crate": "Collection Crate",
    "crate_value": 50000,
    "items": [
+    {
+     "slug": "costume-jewelry",
+     "qty": 10
+    },
     {
      "slug": "maffi-earrings",
      "qty": 1
@@ -730,10 +734,6 @@
     {
      "slug": "alon-gia-necklace",
      "qty": 1
-    },
-    {
-     "slug": "costume-jewelry",
-     "qty": 10
     }
    ],
    "name": "MAFFI Earrings + ALON GIA Ring + ALON GIA Necklace"
@@ -747,7 +747,8 @@
    "sets": [
     24
    ],
-   "name": "Affordable Dashcam"
+   "name": "Affordable Dashcam",
+   "rarity": "Uncommon"
   },
   {
    "slug": "air-p-laptop",
@@ -756,7 +757,8 @@
    "sets": [
     22
    ],
-   "name": "AIR-P Laptop"
+   "name": "AIR-P Laptop",
+   "rarity": "Uncommon"
   },
   {
    "slug": "airheads-headphones",
@@ -765,7 +767,8 @@
    "sets": [
     22
    ],
-   "name": "AIRHEADS Headphones"
+   "name": "AIRHEADS Headphones",
+   "rarity": "Uncommon"
   },
   {
    "slug": "alcohol",
@@ -775,7 +778,8 @@
     25,
     26
    ],
-   "name": "Alcohol"
+   "name": "Alcohol",
+   "rarity": "Common"
   },
   {
    "slug": "alon-gia-necklace",
@@ -784,7 +788,8 @@
    "sets": [
     33
    ],
-   "name": "ALON GIA Necklace"
+   "name": "ALON GIA Necklace",
+   "rarity": "Uncommon"
   },
   {
    "slug": "alon-gia-ring",
@@ -793,7 +798,8 @@
    "sets": [
     33
    ],
-   "name": "ALON GIA Ring"
+   "name": "ALON GIA Ring",
+   "rarity": "Uncommon"
   },
   {
    "slug": "amina-earrings",
@@ -802,7 +808,8 @@
    "sets": [
     9
    ],
-   "name": "AMINA Earrings"
+   "name": "AMINA Earrings",
+   "rarity": "Legendary"
   },
   {
    "slug": "ballistic-chronograph",
@@ -811,7 +818,8 @@
    "sets": [
     11
    ],
-   "name": "Ballistic Chronograph"
+   "name": "Ballistic Chronograph",
+   "rarity": "Epic"
   },
   {
    "slug": "basic-gunpowder-kit",
@@ -820,7 +828,8 @@
    "sets": [
     29
    ],
-   "name": "Basic Gunpowder Kit"
+   "name": "Basic Gunpowder Kit",
+   "rarity": "Uncommon"
   },
   {
    "slug": "beat-head-headphones",
@@ -829,7 +838,8 @@
    "sets": [
     6
    ],
-   "name": "Beat Head Headphones"
+   "name": "Beat Head Headphones",
+   "rarity": "Legendary"
   },
   {
    "slug": "binoculars",
@@ -838,7 +848,8 @@
    "sets": [
     31
    ],
-   "name": "Binoculars"
+   "name": "Binoculars",
+   "rarity": "Uncommon"
   },
   {
    "slug": "black-pirate-bottle",
@@ -847,7 +858,8 @@
    "sets": [
     25
    ],
-   "name": "Black Pirate Bottle"
+   "name": "Black Pirate Bottle",
+   "rarity": "Uncommon"
   },
   {
    "slug": "burex-condoms",
@@ -856,7 +868,8 @@
    "sets": [
     21
    ],
-   "name": "Burex Condoms"
+   "name": "Burex Condoms",
+   "rarity": "Uncommon"
   },
   {
    "slug": "camping-stove",
@@ -865,7 +878,8 @@
    "sets": [
     27
    ],
-   "name": "Camping Stove"
+   "name": "Camping Stove",
+   "rarity": "Uncommon"
   },
   {
    "slug": "car-headlight",
@@ -874,7 +888,8 @@
    "sets": [
     23
    ],
-   "name": "Car Headlight"
+   "name": "Car Headlight",
+   "rarity": "Uncommon"
   },
   {
    "slug": "car-parts",
@@ -884,7 +899,8 @@
     23,
     24
    ],
-   "name": "Car Parts"
+   "name": "Car Parts",
+   "rarity": "Common"
   },
   {
    "slug": "car-perfume",
@@ -893,7 +909,8 @@
    "sets": [
     10
    ],
-   "name": "Car Perfume"
+   "name": "Car Perfume",
+   "rarity": "Epic"
   },
   {
    "slug": "carabiner-set",
@@ -903,7 +920,8 @@
     27,
     31
    ],
-   "name": "Carabiner Set"
+   "name": "Carabiner Set",
+   "rarity": "Common"
   },
   {
    "slug": "cheap-car-stereo",
@@ -912,7 +930,8 @@
    "sets": [
     24
    ],
-   "name": "Cheap Car Stereo"
+   "name": "Cheap Car Stereo",
+   "rarity": "Epic"
   },
   {
    "slug": "chipardi-necklace",
@@ -921,7 +940,8 @@
    "sets": [
     32
    ],
-   "name": "CHIPARDI Necklace"
+   "name": "CHIPARDI Necklace",
+   "rarity": "Uncommon"
   },
   {
    "slug": "collectible-multitool",
@@ -930,7 +950,8 @@
    "sets": [
     8
    ],
-   "name": "Collectible Multitool"
+   "name": "Collectible Multitool",
+   "rarity": "Legendary"
   },
   {
    "slug": "collectitoy-3-figure",
@@ -939,7 +960,8 @@
    "sets": [
     15
    ],
-   "name": "CollectiToy #3 Figure"
+   "name": "CollectiToy #3 Figure",
+   "rarity": "Epic"
   },
   {
    "slug": "collectitoy-x-ta",
@@ -948,7 +970,8 @@
    "sets": [
     4
    ],
-   "name": "CollectiToy x TA"
+   "name": "CollectiToy x TA",
+   "rarity": "Legendary"
   },
   {
    "slug": "cosmetic-ampule",
@@ -957,7 +980,8 @@
    "sets": [
     9
    ],
-   "name": "Cosmetic Ampule"
+   "name": "Cosmetic Ampule",
+   "rarity": "Legendary"
   },
   {
    "slug": "costume-jewelry",
@@ -967,7 +991,8 @@
     32,
     33
    ],
-   "name": "Costume Jewelry"
+   "name": "Costume Jewelry",
+   "rarity": "Common"
   },
   {
    "slug": "cyber-collectible-knife",
@@ -976,7 +1001,8 @@
    "sets": [
     14
    ],
-   "name": "Cyber Collectible Knife"
+   "name": "Cyber Collectible Knife",
+   "rarity": "Epic"
   },
   {
    "slug": "d-max-smartphone",
@@ -985,7 +1011,8 @@
    "sets": [
     28
    ],
-   "name": "D-MAX Smartphone"
+   "name": "D-MAX Smartphone",
+   "rarity": "Uncommon"
   },
   {
    "slug": "dashcam",
@@ -994,7 +1021,8 @@
    "sets": [
     16
    ],
-   "name": "Dashcam"
+   "name": "Dashcam",
+   "rarity": "Uncommon"
   },
   {
    "slug": "deity-statue",
@@ -1004,7 +1032,8 @@
     10,
     13
    ],
-   "name": "Deity Statue"
+   "name": "Deity Statue",
+   "rarity": "Epic"
   },
   {
    "slug": "dental-loupes",
@@ -1013,7 +1042,8 @@
    "sets": [
     8
    ],
-   "name": "Dental Loupes"
+   "name": "Dental Loupes",
+   "rarity": "Legendary"
   },
   {
    "slug": "diamond-breeze-bottle",
@@ -1022,7 +1052,8 @@
    "sets": [
     26
    ],
-   "name": "Diamond Breeze Bottle"
+   "name": "Diamond Breeze Bottle",
+   "rarity": "Uncommon"
   },
   {
    "slug": "digital-soul-comic-book",
@@ -1031,7 +1062,8 @@
    "sets": [
     12
    ],
-   "name": "DIGITAL SOUL Comic Book"
+   "name": "DIGITAL SOUL Comic Book",
+   "rarity": "Epic"
   },
   {
    "slug": "drone-controller",
@@ -1040,7 +1072,8 @@
    "sets": [
     6
    ],
-   "name": "Drone Controller"
+   "name": "Drone Controller",
+   "rarity": "Legendary"
   },
   {
    "slug": "ds-max-headphones",
@@ -1049,7 +1082,8 @@
    "sets": [
     18
    ],
-   "name": "DS MAX Headphones"
+   "name": "DS MAX Headphones",
+   "rarity": "Epic"
   },
   {
    "slug": "duchee-perfume",
@@ -1058,7 +1092,8 @@
    "sets": [
     0
    ],
-   "name": "DUCHEE Perfume"
+   "name": "DUCHEE Perfume",
+   "rarity": "Legendary"
   },
   {
    "slug": "dw-04",
@@ -1067,7 +1102,8 @@
    "sets": [
     23
    ],
-   "name": "DW-04"
+   "name": "DW-04",
+   "rarity": "Uncommon"
   },
   {
    "slug": "eason-mckinley-card",
@@ -1076,7 +1112,8 @@
    "sets": [
     4
    ],
-   "name": "Eason McKinley Card"
+   "name": "Eason McKinley Card",
+   "rarity": "Legendary"
   },
   {
    "slug": "eclipse-bottle",
@@ -1085,7 +1122,8 @@
    "sets": [
     17
    ],
-   "name": "Eclipse Bottle"
+   "name": "Eclipse Bottle",
+   "rarity": "Epic"
   },
   {
    "slug": "electronics",
@@ -1095,7 +1133,8 @@
     22,
     28
    ],
-   "name": "Electronics"
+   "name": "Electronics",
+   "rarity": "Common"
   },
   {
    "slug": "field-ration",
@@ -1104,7 +1143,8 @@
    "sets": [
     31
    ],
-   "name": "Field Ration"
+   "name": "Field Ration",
+   "rarity": "Uncommon"
   },
   {
    "slug": "fine-wine-bottle",
@@ -1113,7 +1153,8 @@
    "sets": [
     26
    ],
-   "name": "Fine Wine Bottle"
+   "name": "Fine Wine Bottle",
+   "rarity": "Uncommon"
   },
   {
    "slug": "g-flow-smartphone",
@@ -1122,7 +1163,8 @@
    "sets": [
     22
    ],
-   "name": "G-FLOW Smartphone"
+   "name": "G-FLOW Smartphone",
+   "rarity": "Uncommon"
   },
   {
    "slug": "glucometer",
@@ -1131,7 +1173,8 @@
    "sets": [
     13
    ],
-   "name": "Glucometer"
+   "name": "Glucometer",
+   "rarity": "Epic"
   },
   {
    "slug": "gun-cleaning-kit",
@@ -1140,7 +1183,8 @@
    "sets": [
     29
    ],
-   "name": "Gun Cleaning Kit"
+   "name": "Gun Cleaning Kit",
+   "rarity": "Uncommon"
   },
   {
    "slug": "gun-grease",
@@ -1149,7 +1193,8 @@
    "sets": [
     29
    ],
-   "name": "Gun Grease"
+   "name": "Gun Grease",
+   "rarity": "Uncommon"
   },
   {
    "slug": "gyroscope",
@@ -1158,7 +1203,8 @@
    "sets": [
     30
    ],
-   "name": "Gyroscope"
+   "name": "Gyroscope",
+   "rarity": "Uncommon"
   },
   {
    "slug": "hanging-dice",
@@ -1167,7 +1213,8 @@
    "sets": [
     24
    ],
-   "name": "Hanging Dice"
+   "name": "Hanging Dice",
+   "rarity": "Uncommon"
   },
   {
    "slug": "happy-forester-bottle",
@@ -1176,7 +1223,8 @@
    "sets": [
     25
    ],
-   "name": "Happy Forester Bottle"
+   "name": "Happy Forester Bottle",
+   "rarity": "Epic"
   },
   {
    "slug": "high-precision-stove",
@@ -1185,7 +1233,8 @@
    "sets": [
     1
    ],
-   "name": "High-precision Stove"
+   "name": "High-precision Stove",
+   "rarity": "Legendary"
   },
   {
    "slug": "hubrid-laptop",
@@ -1194,7 +1243,8 @@
    "sets": [
     16
    ],
-   "name": "HUBRID Laptop"
+   "name": "HUBRID Laptop",
+   "rarity": "Epic"
   },
   {
    "slug": "imperial-collectible-knife",
@@ -1203,7 +1253,8 @@
    "sets": [
     30
    ],
-   "name": "Imperial Collectible Knife"
+   "name": "Imperial Collectible Knife",
+   "rarity": "Uncommon"
   },
   {
    "slug": "jokers-choice-deck",
@@ -1212,7 +1263,8 @@
    "sets": [
     1
    ],
-   "name": "Joker's Choice Deck"
+   "name": "Joker's Choice Deck",
+   "rarity": "Legendary"
   },
   {
    "slug": "key-ten-do-console",
@@ -1221,7 +1273,8 @@
    "sets": [
     28
    ],
-   "name": "Key-Ten-Do Console"
+   "name": "Key-Ten-Do Console",
+   "rarity": "Uncommon"
   },
   {
    "slug": "krystal-authority-bottle",
@@ -1230,7 +1283,8 @@
    "sets": [
     5
    ],
-   "name": "Krystal Authority Bottle"
+   "name": "Krystal Authority Bottle",
+   "rarity": "Legendary"
   },
   {
    "slug": "lacrocas-perfume",
@@ -1239,7 +1293,8 @@
    "sets": [
     12
    ],
-   "name": "LACROCAS Perfume"
+   "name": "LACROCAS Perfume",
+   "rarity": "Epic"
   },
   {
    "slug": "laser-rangefinder",
@@ -1248,7 +1303,8 @@
    "sets": [
     31
    ],
-   "name": "Laser Rangefinder"
+   "name": "Laser Rangefinder",
+   "rarity": "Uncommon"
   },
   {
    "slug": "maffi-earrings",
@@ -1257,7 +1313,8 @@
    "sets": [
     33
    ],
-   "name": "MAFFI Earrings"
+   "name": "MAFFI Earrings",
+   "rarity": "Uncommon"
   },
   {
    "slug": "maffi-ring",
@@ -1266,7 +1323,8 @@
    "sets": [
     18
    ],
-   "name": "MAFFI Ring"
+   "name": "MAFFI Ring",
+   "rarity": "Epic"
   },
   {
    "slug": "mask-comic-book",
@@ -1275,7 +1333,8 @@
    "sets": [
     2
    ],
-   "name": "MASK Comic Book"
+   "name": "MASK Comic Book",
+   "rarity": "Legendary"
   },
   {
    "slug": "medications",
@@ -1285,7 +1344,8 @@
     20,
     21
    ],
-   "name": "Medications"
+   "name": "Medications",
+   "rarity": "Common"
   },
   {
    "slug": "modern-compass",
@@ -1294,7 +1354,8 @@
    "sets": [
     30
    ],
-   "name": "Modern Compass"
+   "name": "Modern Compass",
+   "rarity": "Uncommon"
   },
   {
    "slug": "modern-tactical-binoculars",
@@ -1303,7 +1364,8 @@
    "sets": [
     3
    ],
-   "name": "Modern Tactical Binoculars"
+   "name": "Modern Tactical Binoculars",
+   "rarity": "Legendary"
   },
   {
    "slug": "ms-mic-headphones",
@@ -1312,7 +1374,8 @@
    "sets": [
     28
    ],
-   "name": "MS MIC Headphones"
+   "name": "MS MIC Headphones",
+   "rarity": "Uncommon"
   },
   {
    "slug": "mystic-card-chronicles-deck",
@@ -1321,7 +1384,8 @@
    "sets": [
     15
    ],
-   "name": "Mystic Card Chronicles Deck"
+   "name": "Mystic Card Chronicles Deck",
+   "rarity": "Epic"
   },
   {
    "slug": "nightfall-collectible-knife",
@@ -1330,7 +1394,8 @@
    "sets": [
     0
    ],
-   "name": "Nightfall Collectible Knife"
+   "name": "Nightfall Collectible Knife",
+   "rarity": "Legendary"
   },
   {
    "slug": "old-huba-cigars",
@@ -1339,7 +1404,8 @@
    "sets": [
     15
    ],
-   "name": "Old Huba Cigars"
+   "name": "Old Huba Cigars",
+   "rarity": "Epic"
   },
   {
    "slug": "old-pocket-bottle",
@@ -1348,7 +1414,8 @@
    "sets": [
     19
    ],
-   "name": "Old Pocket Bottle"
+   "name": "Old Pocket Bottle",
+   "rarity": "Epic"
   },
   {
    "slug": "omega-bottle",
@@ -1357,7 +1424,8 @@
    "sets": [
     26
    ],
-   "name": "Omega Bottle"
+   "name": "Omega Bottle",
+   "rarity": "Uncommon"
   },
   {
    "slug": "opaline-magazine",
@@ -1366,7 +1434,8 @@
    "sets": [
     9
    ],
-   "name": "OPALINE Magazine"
+   "name": "OPALINE Magazine",
+   "rarity": "Legendary"
   },
   {
    "slug": "ophthalmoscope",
@@ -1375,7 +1444,8 @@
    "sets": [
     20
    ],
-   "name": "Ophthalmoscope"
+   "name": "Ophthalmoscope",
+   "rarity": "Uncommon"
   },
   {
    "slug": "pd-station-laptop",
@@ -1384,7 +1454,8 @@
    "sets": [
     7
    ],
-   "name": "PD STATION Laptop"
+   "name": "PD STATION Laptop",
+   "rarity": "Legendary"
   },
   {
    "slug": "pegiuet-watch",
@@ -1393,7 +1464,8 @@
    "sets": [
     32
    ],
-   "name": "PEGIUET Watch"
+   "name": "PEGIUET Watch",
+   "rarity": "Uncommon"
   },
   {
    "slug": "penarai-necklace",
@@ -1402,7 +1474,8 @@
    "sets": [
     2
    ],
-   "name": "PENARAI Necklace"
+   "name": "PENARAI Necklace",
+   "rarity": "Legendary"
   },
   {
    "slug": "penarai-watch",
@@ -1411,7 +1484,8 @@
    "sets": [
     17
    ],
-   "name": "PENARAI Watch"
+   "name": "PENARAI Watch",
+   "rarity": "Epic"
   },
   {
    "slug": "pit-bull-bobblehead",
@@ -1420,7 +1494,8 @@
    "sets": [
     7
    ],
-   "name": "Pit Bull Bobblehead"
+   "name": "Pit Bull Bobblehead",
+   "rarity": "Legendary"
   },
   {
    "slug": "playgirl-condoms",
@@ -1429,7 +1504,8 @@
    "sets": [
     5
    ],
-   "name": "Playgirl Condoms"
+   "name": "Playgirl Condoms",
+   "rarity": "Legendary"
   },
   {
    "slug": "polex-watch",
@@ -1438,7 +1514,8 @@
    "sets": [
     5
    ],
-   "name": "POLEX Watch"
+   "name": "POLEX Watch",
+   "rarity": "Legendary"
   },
   {
    "slug": "premium-car-compressor",
@@ -1447,7 +1524,8 @@
    "sets": [
     3
    ],
-   "name": "Premium Car Compressor"
+   "name": "Premium Car Compressor",
+   "rarity": "Legendary"
   },
   {
    "slug": "premium-dashcam",
@@ -1456,7 +1534,8 @@
    "sets": [
     4
    ],
-   "name": "Premium Dashcam"
+   "name": "Premium Dashcam",
+   "rarity": "Epic"
   },
   {
    "slug": "premium-multitool",
@@ -1465,7 +1544,8 @@
    "sets": [
     19
    ],
-   "name": "Premium Multitool"
+   "name": "Premium Multitool",
+   "rarity": "Epic"
   },
   {
    "slug": "pride-ring",
@@ -1474,7 +1554,8 @@
    "sets": [
     7
    ],
-   "name": "PRIDE Ring"
+   "name": "PRIDE Ring",
+   "rarity": "Legendary"
   },
   {
    "slug": "professional-gun-cleaning-kit",
@@ -1483,7 +1564,8 @@
    "sets": [
     11
    ],
-   "name": "Professional Gun Cleaning Kit"
+   "name": "Professional Gun Cleaning Kit",
+   "rarity": "Epic"
   },
   {
    "slug": "professional-gun-grease",
@@ -1492,7 +1574,8 @@
    "sets": [
     11
    ],
-   "name": "Professional Gun Grease"
+   "name": "Professional Gun Grease",
+   "rarity": "Epic"
   },
   {
    "slug": "racer-keychain",
@@ -1501,7 +1584,8 @@
    "sets": [
     10
    ],
-   "name": "Racer Keychain"
+   "name": "Racer Keychain",
+   "rarity": "Epic"
   },
   {
    "slug": "redolive-lighter",
@@ -1510,7 +1594,8 @@
    "sets": [
     19
    ],
-   "name": "RedOlive Lighter"
+   "name": "RedOlive Lighter",
+   "rarity": "Epic"
   },
   {
    "slug": "refier-necklace",
@@ -1519,7 +1604,8 @@
    "sets": [
     17
    ],
-   "name": "REFIER Necklace"
+   "name": "REFIER Necklace",
+   "rarity": "Epic"
   },
   {
    "slug": "refined-gunpowder-kit",
@@ -1528,7 +1614,8 @@
    "sets": [
     1
    ],
-   "name": "Refined Gunpowder Kit"
+   "name": "Refined Gunpowder Kit",
+   "rarity": "Legendary"
   },
   {
    "slug": "reinforced-carabiner",
@@ -1537,7 +1624,8 @@
    "sets": [
     14
    ],
-   "name": "Reinforced Carabiner"
+   "name": "Reinforced Carabiner",
+   "rarity": "Epic"
   },
   {
    "slug": "royal-motors-emblem",
@@ -1546,7 +1634,8 @@
    "sets": [
     2
    ],
-   "name": "Royal Motors Emblem"
+   "name": "Royal Motors Emblem",
+   "rarity": "Legendary"
   },
   {
    "slug": "severka-bottle",
@@ -1555,7 +1644,8 @@
    "sets": [
     25
    ],
-   "name": "Severka Bottle"
+   "name": "Severka Bottle",
+   "rarity": "Uncommon"
   },
   {
    "slug": "skydragon-lighter",
@@ -1564,7 +1654,8 @@
    "sets": [
     0
    ],
-   "name": "SkyDragon Lighter"
+   "name": "SkyDragon Lighter",
+   "rarity": "Legendary"
   },
   {
    "slug": "snap-snap-lighter",
@@ -1573,7 +1664,8 @@
    "sets": [
     27
    ],
-   "name": "Snap-Snap Lighter"
+   "name": "Snap-Snap Lighter",
+   "rarity": "Uncommon"
   },
   {
    "slug": "spark-plugs",
@@ -1582,7 +1674,8 @@
    "sets": [
     23
    ],
-   "name": "Spark Plugs"
+   "name": "Spark Plugs",
+   "rarity": "Uncommon"
   },
   {
    "slug": "standard-gunpowder-kit",
@@ -1591,7 +1684,8 @@
    "sets": [
     14
    ],
-   "name": "Standard Gunpowder Kit"
+   "name": "Standard Gunpowder Kit",
+   "rarity": "Epic"
   },
   {
    "slug": "steel-carabiner",
@@ -1600,7 +1694,8 @@
    "sets": [
     27
    ],
-   "name": "Steel Carabiner"
+   "name": "Steel Carabiner",
+   "rarity": "Uncommon"
   },
   {
    "slug": "steering-wheel",
@@ -1609,7 +1704,8 @@
    "sets": [
     16
    ],
-   "name": "Steering Wheel"
+   "name": "Steering Wheel",
+   "rarity": "Epic"
   },
   {
    "slug": "sugi-earrings",
@@ -1618,7 +1714,8 @@
    "sets": [
     32
    ],
-   "name": "SUGI Earrings"
+   "name": "SUGI Earrings",
+   "rarity": "Uncommon"
   },
   {
    "slug": "synthetic-gun-grease",
@@ -1627,7 +1724,8 @@
    "sets": [
     8
    ],
-   "name": "Synthetic Gun Grease"
+   "name": "Synthetic Gun Grease",
+   "rarity": "Legendary"
   },
   {
    "slug": "tactical-carabiner",
@@ -1636,7 +1734,8 @@
    "sets": [
     6
    ],
-   "name": "Tactical Carabiner"
+   "name": "Tactical Carabiner",
+   "rarity": "Legendary"
   },
   {
    "slug": "thermometer",
@@ -1645,7 +1744,8 @@
    "sets": [
     21
    ],
-   "name": "Thermometer"
+   "name": "Thermometer",
+   "rarity": "Uncommon"
   },
   {
    "slug": "tuver-phone",
@@ -1654,7 +1754,8 @@
    "sets": [
     3
    ],
-   "name": "Tuver Phone"
+   "name": "Tuver Phone",
+   "rarity": "Legendary"
   },
   {
    "slug": "vial-with-illegal-drug",
@@ -1663,7 +1764,8 @@
    "sets": [
     21
    ],
-   "name": "Vial With Illegal Drug"
+   "name": "Vial With Illegal Drug",
+   "rarity": "Uncommon"
   },
   {
    "slug": "vial-with-liquid",
@@ -1672,7 +1774,8 @@
    "sets": [
     13
    ],
-   "name": "Vial With Liquid"
+   "name": "Vial With Liquid",
+   "rarity": "Epic"
   },
   {
    "slug": "vial-with-supplements",
@@ -1681,7 +1784,8 @@
    "sets": [
     20
    ],
-   "name": "Vial With Supplements"
+   "name": "Vial With Supplements",
+   "rarity": "Uncommon"
   },
   {
    "slug": "vial-with-vaccine",
@@ -1690,7 +1794,8 @@
    "sets": [
     20
    ],
-   "name": "Vial With Vaccine"
+   "name": "Vial With Vaccine",
+   "rarity": "Uncommon"
   },
   {
    "slug": "weapon-parts",
@@ -1700,7 +1805,8 @@
     29,
     30
    ],
-   "name": "Weapon Parts"
+   "name": "Weapon Parts",
+   "rarity": "Common"
   },
   {
    "slug": "zipit-condoms",
@@ -1709,7 +1815,8 @@
    "sets": [
     12
    ],
-   "name": "Zipit Condoms"
+   "name": "Zipit Condoms",
+   "rarity": "Epic"
   },
   {
    "slug": "ztx-console",
@@ -1718,7 +1825,8 @@
    "sets": [
     18
    ],
-   "name": "ZTX Console"
+   "name": "ZTX Console",
+   "rarity": "Epic"
   }
  ]
 }
