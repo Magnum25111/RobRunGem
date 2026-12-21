@@ -37,6 +37,7 @@ DEFAULT_CONFIG = {
     "max_fps": 144,            # loft for videoen (saet til din anden skaerms Hz)
     "recognize_per_second": 15,
     "show_fps": True,
+    "show_cursor": True,       # vis musens plads i spillet som en pil i videoen
     "disabled_sets": [],
 }
 
@@ -314,6 +315,30 @@ def main():
     green = (60, 220, 60)
 
     show_fps = cfg.get("show_fps", True)
+    show_cursor = cfg.get("show_cursor", True)
+
+    class _PT(ctypes.Structure):
+        _fields_ = [("x", ctypes.c_long), ("y", ctypes.c_long)]
+
+    def game_cursor():
+        """Musens plads paa spilskaermen (Windows' egen GetCursorPos: laeser kun hvor musen er,
+        roerer ikke spillet). None hvis musen er paa en anden skaerm."""
+        if not show_cursor:
+            return None
+        try:
+            pt = _PT()
+            if not ctypes.windll.user32.GetCursorPos(ctypes.byref(pt)):
+                return None
+            x, y = pt.x - game_mon["left"], pt.y - game_mon["top"]
+        except Exception:
+            return None
+        if 0 <= x < game_mon["width"] and 0 <= y < game_mon["height"]:
+            return (x, y)
+        return None
+
+    # pil som Windows' musemarkoer (spidsen i (0, 0))
+    ARROW = [(0, 0), (0, 25), (6, 19), (10, 28), (14, 26), (10, 18), (18, 18)]
+    last_cursor = [None]
     hwnd = None
     try:
         hwnd = pygame.display.get_wm_info().get("window")
@@ -543,6 +568,10 @@ def main():
             continue
 
         f, fid = (recog.last_vault_frame, last_id) if frozen else (capture.frame, capture.frame_id)
+        cur = game_cursor()
+        if cur != last_cursor[0]:
+            last_cursor[0] = cur
+            redraw[0] = True
         if f is not None and (fid != last_id or redraw[0] or learn[0]):
             last_id, redraw[0] = fid, False
             fh, fw = f.shape[:2]
@@ -582,6 +611,11 @@ def main():
                     img = font.render("  Stillbillede af din vault (spillet er ikke i fokus)  ", True,
                                       (20, 20, 20), yellow)
                     screen.blit(img, img.get_rect(midbottom=(W // 2, H - 80)))
+            if cur is not None:
+                cx, cy = cur[0] * s, cur[1] * s
+                pts = [(cx + ax, cy + ay) for ax, ay in ARROW]
+                pygame.draw.polygon(screen, (255, 255, 255), pts)
+                pygame.draw.polygon(screen, (0, 0, 0), pts, 2)
             pygame.draw.rect(screen, (30, 33, 38), MENU_BTN, border_radius=6)
             pygame.draw.rect(screen, (214, 242, 74), MENU_BTN, 2, border_radius=6)
             screen.blit(menu_lbl, menu_lbl.get_rect(center=MENU_BTN.center))
