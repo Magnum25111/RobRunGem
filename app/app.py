@@ -408,6 +408,8 @@ def main():
             old = [t for t in old if not any(t[0] < u[0] + u[2] and u[0] < t[0] + t[2] and
                                              t[1] < u[1] + u[3] and u[1] < t[1] + t[3] for u in tiles)]
             hit = old[0] if old else None
+        if hit is None:          # sidste udvej: regn feltet ud fra gitteret (nabofelternes placering)
+            hit = R.tile_from_grid(frame, fx, fy, tiles or [t for t, _ in known.values()])
         return hit
 
     def on_click(mx, my, frame, s):
@@ -566,6 +568,8 @@ def main():
                     ht = next((t for t in learn_tiles[0] if inside(t, mx / s, my / s)), None)
                     if ht is None:
                         ht = next((t for t, _ in known.values() if inside(t, mx / s, my / s)), None)
+                    if ht is None and learn_tiles[0]:
+                        ht = R.tile_from_grid(f, mx / s, my / s, learn_tiles[0])
                     if ht:
                         x, y, w, h = ht
                         pygame.draw.rect(screen, (255, 255, 255), (int(x * s) - 3, int(y * s) - 3,

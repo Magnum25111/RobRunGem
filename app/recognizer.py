@@ -468,6 +468,64 @@ def find_tiles(img, x_range=None, sc=None):
     return tiles
 
 
+def tile_from_grid(img, fx, fy, tiles, sc=None):
+    """Reserve, naar feltet under musen ikke blev fundet (fx fordi spillets musemarkoer eller et
+    andet lag ligger over det): brug gitteret fra et nabofelt til at regne feltet ud.
+    Celler ligger med 76 px afstand (ved 1080p) og er 68 bredde x 74 hoeje. Mellem to felter er der
+    en lys kant; fylder et item flere celler, fortsaetter dets baggrund i stedet hen over mellemrummet."""
+    if not tiles:
+        return None
+    H, W = img.shape[:2]
+    sc = sc or H / 1080.0
+    p, cw, ch = 76 * sc, int(round(68 * sc)), int(round(74 * sc))
+    ref = min(tiles, key=lambda t: abs(t[0] + t[2] / 2 - fx) + abs(t[1] + t[3] / 2 - fy))
+    if abs(ref[0] + ref[2] / 2 - fx) > 700 * sc:      # for langt vaek: nok et andet panel
+        return None
+    x = int(round(ref[0] + ((fx - ref[0]) // p) * p))
+    y = int(round(ref[1] + ((fy - ref[1]) // p) * p))
+    im = img.astype(np.int16)
+
+    def px(yy, xx):
+        if 0 <= yy < H and 0 <= xx < W:
+            return im[int(yy), int(xx)]
+        return None
+
+    def same(a, b, tol):
+        return a is not None and b is not None and int(np.abs(a - b).sum()) < tol
+
+    gap = int(round(p)) - cw       # mellemrum mellem to celler (8 px ved 1080p)
+
+    def strip_same(cells, body, tol=15):
+        cells = [c for c in cells if c is not None]
+        return body is not None and len(cells) > 2 and all(same(c, body, tol) for c in cells)
+
+    def joined_x(gx, yy):         # gx = foerste pixel i mellemrummet til hoejre for en celle
+        body = px(yy, gx - 3)
+        return strip_same([px(yy, gx + d) for d in range(-1, gap + 3)], body)
+
+    def joined_y(gy, xx):         # gy = foerste pixel i mellemrummet under en celle
+        body = px(gy - 3, xx)
+        return strip_same([px(gy + d, xx) for d in range(-1, int(round(p)) - ch + 3)], body)
+    x0, y0, x1, y1 = x, y, x + cw, y + ch
+    for _ in range(3):            # bredere/hoejere items: udvid til alle sider
+        if joined_x(x1, y1 - 4):
+            x1 += int(round(p))
+        elif x0 - p >= 0 and joined_x(x0 - int(round(p)) + cw, y1 - 4):
+            x0 -= int(round(p))
+        else:
+            break
+    for _ in range(3):
+        if joined_y(y1, x0 + 4):
+            y1 += int(round(p))
+        elif y0 - p >= 0 and joined_y(y0 - int(round(p)) + ch, x0 + 4):
+            y0 -= int(round(p))
+        else:
+            break
+    if not (x0 <= fx < x1 and y0 <= fy < y1) or x0 < 0 or y0 < 0 or x1 > W or y1 > H:
+        return None               # klik i mellemrummet mellem to felter
+    return (x0, y0, x1 - x0, y1 - y0)
+
+
 def classify(tiles, found):
     """Kobler fund til felter. Felter uden collectable = sælg."""
     out = []
