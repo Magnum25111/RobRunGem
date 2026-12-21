@@ -21,6 +21,10 @@ Viser live på din anden skærm, hvilke items i din vault du skal **gemme** til 
 - Items, programmet har set før, huskes (fil: `app/seen_cache.json`), så de vises øjeblikkeligt.
 
 ## Ret selv (uden at kode)
+**Musen i videoen:** din mus vises som en hvid pil i videoen, når den er på spilskærmen. Programmet spørger kun Windows, hvor musen står, og rører ikke spillet. Slå det fra med `"show_cursor": false` i config.json.
+
+**Nyt ikon:** tryk på knappen **+ NYT IKON** øverst til højre i videoen. Alle felter bliver gule, og du klikker på det felt, du vil lære programmet. Du kan også starte det fra menuen (Items → "Lær ikon i videoen", eller Tilføj nyt → "Lær et ikon fra spillet"). Så går menuen til side, mens du klikker, og kommer frem igen bagefter. Højreklik i videoen annullerer. Mister spillet fokus, står videoen stille med det sidste billede af vaulten, så du stadig kan ramme feltet.
+
 **Klik på et felt i videoen**, hvis programmet tager fejl eller ikke kender et item. Så åbner et lille vindue med feltet forstørret:
 - **Det er dette item (gem)**: vælg det rigtige item i listen (søg ved at skrive). Ikonet gemmes, og feltet genkendes rigtigt fra nu af. Sådan lærer du programmet ny grafik efter en opdatering.
 - **Ikke collectable (marker aldrig)**: feltet bliver aldrig markeret igen.

@@ -37,6 +37,7 @@ DEFAULT_CONFIG = {
     "max_fps": 144,            # loft for videoen (saet til din anden skaerms Hz)
     "recognize_per_second": 15,
     "show_fps": True,
+    "show_cursor": True,       # vis musens plads i spillet som en pil i videoen
     "disabled_sets": [],
 }
 
@@ -172,6 +173,7 @@ class Recognition(threading.Thread):
         self.running = True
         self.results = []          # seneste resultat (bruges af videoen)
         self.vault_open = False
+        self.last_vault_frame = None
         self.last_seen = 0.0
         self.cache = {}
         try:
@@ -221,7 +223,7 @@ class Recognition(threading.Thread):
                 pass
             return
         try:
-            json.dump(data, open(CACHE_PATH, "w", encoding="utf-8"))
+            paths.write_json(CACHE_PATH, data)
         except Exception:
             pass
 
@@ -251,6 +253,7 @@ class Recognition(threading.Thread):
         now = time.time()
         if len(tiles) >= 2:          # mindst 2 felter, saa enkelte falske fund ikke aabner vinduet
             self.last_seen = now
+            self.last_vault_frame = img      # bruges som stillbillede i "laer ikon"
         # vault regnes for aaben indtil 0,7 s efter sidste fund (undgaar blink)
         self.vault_open = now - self.last_seen < 0.7
         self.capture.active = self.vault_open
@@ -312,6 +315,30 @@ def main():
     green = (60, 220, 60)
 
     show_fps = cfg.get("show_fps", True)
+    show_cursor = cfg.get("show_cursor", True)
+
+    class _PT(ctypes.Structure):
+        _fields_ = [("x", ctypes.c_long), ("y", ctypes.c_long)]
+
+    def game_cursor():
+        """Musens plads paa spilskaermen (Windows' egen GetCursorPos: laeser kun hvor musen er,
+        roerer ikke spillet). None hvis musen er paa en anden skaerm."""
+        if not show_cursor:
+            return None
+        try:
+            pt = _PT()
+            if not ctypes.windll.user32.GetCursorPos(ctypes.byref(pt)):
+                return None
+            x, y = pt.x - game_mon["left"], pt.y - game_mon["top"]
+        except Exception:
+            return None
+        if 0 <= x < game_mon["width"] and 0 <= y < game_mon["height"]:
+            return (x, y)
+        return None
+
+    # pil som Windows' musemarkoer (spidsen i (0, 0))
+    ARROW = [(0, 0), (0, 25), (6, 19), (10, 28), (14, 26), (10, 18), (18, 18)]
+    last_cursor = [None]
     hwnd = None
     try:
         hwnd = pygame.display.get_wm_info().get("window")
@@ -370,15 +397,55 @@ def main():
             message[:] = ["Fejl i rettelser: %s" % e, time.time() + 8]
         reloading[0] = False
 
+    learn = [None]               # "laer ikon"-tilstand: {"until", "slug", "name", "from_menu"} eller None
+    learn_tiles = [[], 0.0]      # felter vist med gult i laer-tilstand (og hvornaar de blev fundet)
+
+    redraw = [False]
+
+    def set_learn(d):
+        learn[0] = d
+        learn_tiles[1] = 0.0
+        redraw[0] = True
+        if d is None:
+            paths.remove(paths.LEARN_PATH)
+
+    known = {}                   # felter set de sidste sekunder: (x, y) -> (felt, tidspunkt)
+
+    def remember(tiles):
+        now = time.time()
+        for t in tiles:
+            known[(t[0], t[1])] = (t, now)
+        for k in [k for k, (_, ts) in known.items() if now - ts > 15]:
+            del known[k]
+
+    def inside(t, fx, fy):
+        return t[0] <= fx < t[0] + t[2] and t[1] <= fy < t[1] + t[3]
+
+    def tile_at(fx, fy, frame):
+        """Feltet PRAECIS under musen. Spillets egen musemarkoer staar ofte over det felt, du kigger
+        paa, og saa ser feltet anderledes ud et oejeblik. Derfor huskes felternes pladser i 15 s."""
+        tiles = R.find_tiles(frame, x_range=(0, frame.shape[1]))
+        remember(tiles)
+        hit = next((t for t in tiles if inside(t, fx, fy)), None)
+        if hit is None:
+            old = [t for t, _ in sorted(known.values(), key=lambda v: -v[1]) if inside(t, fx, fy)]
+            # kun et husket felt, som ikke overlapper et felt, der ses lige nu
+            old = [t for t in old if not any(t[0] < u[0] + u[2] and u[0] < t[0] + t[2] and
+                                             t[1] < u[1] + u[3] and u[1] < t[1] + t[3] for u in tiles)]
+            hit = old[0] if old else None
+        if hit is None:          # sidste udvej: regn feltet ud fra gitteret (nabofelternes placering)
+            hit = R.tile_from_grid(frame, fx, fy, tiles or [t for t, _ in known.values()])
+        return hit
+
     def on_click(mx, my, frame, s):
         """Klik i videoen: find feltet under musen og aabn rettevinduet for det."""
         if frame is None:
+            message[:] = ["Aabn din vault i spillet, og klik saa paa feltet", time.time() + 4]
             return
         fx, fy = int(mx / s), int(my / s)
-        tiles = R.find_tiles(frame, x_range=(0, frame.shape[1]))
-        hit_t = next((t for t in tiles if t[0] <= fx < t[0] + t[2] and t[1] <= fy < t[1] + t[3]), None)
+        hit_t = tile_at(fx, fy, frame)
         if hit_t is None:
-            message[:] = ["Klik midt paa et felt (item) for at rette det", time.time() + 3]
+            message[:] = ["Klik midt paa et felt (item) for at laere programmet det", time.time() + 4]
             return
         x, y, w, h = hit_t
         pad = 8
@@ -388,15 +455,24 @@ def main():
             guess = recog.rec.recognize_tile(frame, hit_t)
         except Exception:
             guess = None
+        lr = learn[0] or {}
+        set_learn(None)
         os.makedirs(KLIK_DIR, exist_ok=True)
         cv2.imwrite(os.path.join(KLIK_DIR, "felt.png"), crop)
-        json.dump({"tile": [x - x0, y - y0, w, h], "screen_h": frame.shape[0],
-                   "guess": guess and {"slug": guess["slug"], "name": guess["name"],
-                                       "score": round(guess["score"], 3)}},
-                  open(os.path.join(KLIK_DIR, "felt.json"), "w", encoding="utf-8"))
+        paths.write_json(os.path.join(KLIK_DIR, "felt.json"),
+                         {"tile": [x - x0, y - y0, w, h], "screen_h": frame.shape[0],
+                          "guess": guess and {"slug": guess["slug"], "name": guess["name"],
+                                              "score": round(guess["score"], 3)},
+                          "preset": lr.get("slug"), "from_menu": bool(lr.get("from_menu"))})
+        message[:] = ["Aabner vinduet ...", time.time() + 2]
         subprocess.Popen(paths.script_cmd("item_dialog.py"))
 
-    MENU_BTN = pygame.Rect(W - 130, 8, 120, 36)    # knap oeverst til hoejre i videoen
+    MENU_BTN = pygame.Rect(W - 130, 8, 120, 36)    # knapper oeverst til hoejre i videoen
+    LEARN_BTN = pygame.Rect(W - 330, 8, 190, 36)
+    learn_lbl = font.render("+ NYT IKON", True, (214, 242, 74))
+    learn_lbl_on = font.render("ANNULLER", True, (20, 20, 20))
+    big = pygame.font.SysFont("Segoe UI", 30, bold=True)
+    yellow = (242, 200, 60)
     menu_opened = [0.0]
     menu_lbl = font.render("MENU", True, (214, 242, 74))
 
@@ -405,7 +481,10 @@ def main():
             return
         menu_opened[0] = time.time()
         message[:] = ["Aabner menuen paa denne skaerm ...", time.time() + 3]
-        subprocess.Popen(paths.script_cmd("menu.py") + [page])
+        if paths.menu_running():                    # menuen er allerede aaben: hent den frem
+            paths.show_menu(page)
+        else:
+            subprocess.Popen(paths.script_cmd("menu.py") + [page])
 
     last_shown = [None, 1.0]     # seneste viste billede og skala (til klik)
     visible = True
@@ -429,9 +508,18 @@ def main():
                     open_menu("sets")
                 elif ev.key == pygame.K_e:
                     open_menu("add")
+                elif ev.key == pygame.K_ESCAPE and learn[0]:
+                    set_learn(None)
+            elif ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 3 and learn[0]:   # hoejreklik = annuller
+                was_menu = learn[0].get("from_menu")
+                set_learn(None)
+                if was_menu:
+                    paths.show_menu()
             elif ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1:
                 if MENU_BTN.collidepoint(ev.pos):
                     open_menu("sets")
+                elif LEARN_BTN.collidepoint(ev.pos):
+                    set_learn(None if learn[0] else {"until": time.time() + 90})
                 else:
                     on_click(ev.pos[0], ev.pos[1], last_shown[0], last_shown[1])
 
@@ -439,6 +527,7 @@ def main():
         now = time.time()
         if now - last_cfg_check > 1:
             last_cfg_check = now
+            paths.touch(paths.APP_ALIVE)
             stop_flag = os.path.join(paths.USERDIR or HERE, "stop.flag")
             if os.path.exists(stop_flag):          # "Luk Rob Run Gem"
                 try:
@@ -450,22 +539,41 @@ def main():
                 cfg_mtime = os.path.getmtime(CONFIG_PATH)
                 c2 = load_config()
                 recog.rec.enabled_sets = set(recog.rec.sets) - set(c2.get("disabled_sets", []))
+            lr = paths.get_learn()                 # "laer ikon" startet fra menuen
+            if lr and lr != learn[0]:
+                set_learn(dict(lr, from_menu=True))
+                paths.write_json(paths.LEARN_PATH, learn[0])
+                if not visible:
+                    message[:] = ["Aabn din vault i spillet, og klik paa feltet i videoen", time.time() + 10]
+            elif learn[0] and learn[0]["until"] < now:   # ingen klik i tide
+                was_menu = learn[0].get("from_menu")
+                set_learn(None)
+                if was_menu:
+                    paths.show_menu()
             m = mtimes()
             if m != user_mtimes and not reloading[0]:
                 user_mtimes = m
                 reloading[0] = True
                 threading.Thread(target=reload_rec, daemon=True).start()
 
-        if recog.vault_open != visible:
-            visible = recog.vault_open
+        # i "laer ikon" bliver videoen staaende med sidste billede af vaulten, ogsaa hvis spillet
+        # mister fokus, naar du klikker paa den anden skaerm (saa kan du stadig ramme feltet)
+        frozen = bool(learn[0]) and not recog.vault_open and recog.last_vault_frame is not None
+        want = recog.vault_open or frozen
+        if want != visible:
+            visible = want
             set_visible(visible)
         if not visible:
             time.sleep(0.05)
             continue
 
-        f, fid = capture.frame, capture.frame_id
-        if f is not None and fid != last_id:
-            last_id = fid
+        f, fid = (recog.last_vault_frame, last_id) if frozen else (capture.frame, capture.frame_id)
+        cur = game_cursor()
+        if cur != last_cursor[0]:
+            last_cursor[0] = cur
+            redraw[0] = True
+        if f is not None and (fid != last_id or redraw[0] or learn[0]):
+            last_id, redraw[0] = fid, False
             fh, fw = f.shape[:2]
             surf = pygame.image.frombuffer(np.ascontiguousarray(f).data, (fw, fh), "BGR")
             if (fw, fh) != (W, H):
@@ -478,9 +586,46 @@ def main():
             keep = recog.results
             for (x, y, w, h) in keep:
                 pygame.draw.rect(screen, green, (int(x * s), int(y * s), int(w * s), int(h * s)), 3)
+            if time.time() - learn_tiles[1] > 0.3:      # felternes pladser (til klik og gul markering)
+                learn_tiles[:] = [R.find_tiles(f, x_range=(0, fw)), time.time()]
+                remember(learn_tiles[0])
+            if learn[0]:
+                for (x, y, w, h) in learn_tiles[0]:
+                    pygame.draw.rect(screen, yellow, (int(x * s), int(y * s), int(w * s), int(h * s)), 2)
+                mx, my = pygame.mouse.get_pos()          # feltet under musen: tyk ramme = det du vaelger
+                if pygame.mouse.get_focused() or (0 < mx < W and 0 < my < H):
+                    ht = next((t for t in learn_tiles[0] if inside(t, mx / s, my / s)), None)
+                    if ht is None:
+                        ht = next((t for t, _ in known.values() if inside(t, mx / s, my / s)), None)
+                    if ht is None and learn_tiles[0]:
+                        ht = R.tile_from_grid(f, mx / s, my / s, learn_tiles[0])
+                    if ht:
+                        x, y, w, h = ht
+                        pygame.draw.rect(screen, (255, 255, 255), (int(x * s) - 3, int(y * s) - 3,
+                                                                    int(w * s) + 6, int(h * s) + 6), 5)
+                nm = learn[0].get("name")
+                txt = ("KLIK PÅ FELTET MED %s" % nm.upper()) if nm else "KLIK PÅ DET FELT, DU VIL LÆRE PROGRAMMET"
+                img = big.render("  " + txt + "   (højreklik = annuller)  ", True, (20, 20, 20), yellow)
+                screen.blit(img, img.get_rect(midbottom=(W // 2, H - 30)))
+                if frozen:
+                    img = font.render("  Stillbillede af din vault (spillet er ikke i fokus)  ", True,
+                                      (20, 20, 20), yellow)
+                    screen.blit(img, img.get_rect(midbottom=(W // 2, H - 80)))
+            if cur is not None:
+                cx, cy = cur[0] * s, cur[1] * s
+                pts = [(cx + ax, cy + ay) for ax, ay in ARROW]
+                pygame.draw.polygon(screen, (255, 255, 255), pts)
+                pygame.draw.polygon(screen, (0, 0, 0), pts, 2)
             pygame.draw.rect(screen, (30, 33, 38), MENU_BTN, border_radius=6)
             pygame.draw.rect(screen, (214, 242, 74), MENU_BTN, 2, border_radius=6)
             screen.blit(menu_lbl, menu_lbl.get_rect(center=MENU_BTN.center))
+            if learn[0]:
+                pygame.draw.rect(screen, yellow, LEARN_BTN, border_radius=6)
+                screen.blit(learn_lbl_on, learn_lbl_on.get_rect(center=LEARN_BTN.center))
+            else:
+                pygame.draw.rect(screen, (30, 33, 38), LEARN_BTN, border_radius=6)
+                pygame.draw.rect(screen, (214, 242, 74), LEARN_BTN, 2, border_radius=6)
+                screen.blit(learn_lbl, learn_lbl.get_rect(center=LEARN_BTN.center))
             if show_fps:
                 txt = ("v" + paths.version() + "   %d fps   (optagelse %d fps, %s)   GEM: %d     Klik paa felt = ret   "
                        "S = sets  E = menu  F = fps  Q = luk") % (fps, capture.cap_fps, capture.backend, len(keep))
@@ -496,6 +641,8 @@ def main():
             fps, frames, t_fps = frames / dt, 0, time.perf_counter()
         clock.tick(cfg["max_fps"])
 
+    paths.remove(paths.APP_ALIVE)
+    set_learn(None)
     recog.running = False
     recog.save_cache()
     capture.stop()
