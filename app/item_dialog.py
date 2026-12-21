@@ -90,7 +90,8 @@ def main():
                 continue
             shown.append(it)
             lb.insert("end", label(it))
-        want = preset or (guess and guess["slug"])
+        # forvalg kun ved et sikkert gaet, saa et forkert gaet ikke gemmes ved et hurtigt klik
+        want = preset or (guess and guess.get("score", 0) >= 0.85 and guess["slug"])
         if want:
             for i, it in enumerate(shown):
                 if it["slug"] == want:

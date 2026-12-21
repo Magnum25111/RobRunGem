@@ -384,18 +384,39 @@ def main():
         if d is None:
             paths.remove(paths.LEARN_PATH)
 
+    known = {}                   # felter set de sidste sekunder: (x, y) -> (felt, tidspunkt)
+
+    def remember(tiles):
+        now = time.time()
+        for t in tiles:
+            known[(t[0], t[1])] = (t, now)
+        for k in [k for k, (_, ts) in known.items() if now - ts > 15]:
+            del known[k]
+
+    def inside(t, fx, fy):
+        return t[0] <= fx < t[0] + t[2] and t[1] <= fy < t[1] + t[3]
+
+    def tile_at(fx, fy, frame):
+        """Feltet PRAECIS under musen. Spillets egen musemarkoer staar ofte over det felt, du kigger
+        paa, og saa ser feltet anderledes ud et oejeblik. Derfor huskes felternes pladser i 15 s."""
+        tiles = R.find_tiles(frame, x_range=(0, frame.shape[1]))
+        remember(tiles)
+        hit = next((t for t in tiles if inside(t, fx, fy)), None)
+        if hit is None:
+            old = [t for t, _ in sorted(known.values(), key=lambda v: -v[1]) if inside(t, fx, fy)]
+            # kun et husket felt, som ikke overlapper et felt, der ses lige nu
+            old = [t for t in old if not any(t[0] < u[0] + u[2] and u[0] < t[0] + t[2] and
+                                             t[1] < u[1] + u[3] and u[1] < t[1] + t[3] for u in tiles)]
+            hit = old[0] if old else None
+        return hit
+
     def on_click(mx, my, frame, s):
         """Klik i videoen: find feltet under musen og aabn rettevinduet for det."""
         if frame is None:
             message[:] = ["Aabn din vault i spillet, og klik saa paa feltet", time.time() + 4]
             return
         fx, fy = int(mx / s), int(my / s)
-        tiles = R.find_tiles(frame, x_range=(0, frame.shape[1]))
-        hit_t = next((t for t in tiles if t[0] <= fx < t[0] + t[2] and t[1] <= fy < t[1] + t[3]), None)
-        if hit_t is None:       # tæt paa er godt nok (felter er smaa, og musen rammer let kanten)
-            near = [(abs(fx - (t[0] + t[2] / 2)) + abs(fy - (t[1] + t[3] / 2)), t) for t in tiles]
-            near = [n for n in near if n[0] < 0.6 * (n[1][2] + n[1][3])]
-            hit_t = min(near)[1] if near else None
+        hit_t = tile_at(fx, fy, frame)
         if hit_t is None:
             message[:] = ["Klik midt paa et felt (item) for at laere programmet det", time.time() + 4]
             return
@@ -534,11 +555,21 @@ def main():
             keep = recog.results
             for (x, y, w, h) in keep:
                 pygame.draw.rect(screen, green, (int(x * s), int(y * s), int(w * s), int(h * s)), 3)
+            if time.time() - learn_tiles[1] > 0.3:      # felternes pladser (til klik og gul markering)
+                learn_tiles[:] = [R.find_tiles(f, x_range=(0, fw)), time.time()]
+                remember(learn_tiles[0])
             if learn[0]:
-                if time.time() - learn_tiles[1] > 0.3:
-                    learn_tiles[:] = [R.find_tiles(f, x_range=(0, fw)), time.time()]
                 for (x, y, w, h) in learn_tiles[0]:
                     pygame.draw.rect(screen, yellow, (int(x * s), int(y * s), int(w * s), int(h * s)), 2)
+                mx, my = pygame.mouse.get_pos()          # feltet under musen: tyk ramme = det du vaelger
+                if pygame.mouse.get_focused() or (0 < mx < W and 0 < my < H):
+                    ht = next((t for t in learn_tiles[0] if inside(t, mx / s, my / s)), None)
+                    if ht is None:
+                        ht = next((t for t, _ in known.values() if inside(t, mx / s, my / s)), None)
+                    if ht:
+                        x, y, w, h = ht
+                        pygame.draw.rect(screen, (255, 255, 255), (int(x * s) - 3, int(y * s) - 3,
+                                                                    int(w * s) + 6, int(h * s) + 6), 5)
                 nm = learn[0].get("name")
                 txt = ("KLIK PÅ FELTET MED %s" % nm.upper()) if nm else "KLIK PÅ DET FELT, DU VIL LÆRE PROGRAMMET"
                 img = big.render("  " + txt + "   (højreklik = annuller)  ", True, (20, 20, 20), yellow)
