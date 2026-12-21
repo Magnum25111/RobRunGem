@@ -37,8 +37,7 @@ def main():
 
     def apply():
         cfg["disabled_sets"] = sorted(sid for sid, v in vars_.items() if not v.get())
-        os.makedirs(os.path.dirname(CONFIG_PATH), exist_ok=True)
-        json.dump(cfg, open(CONFIG_PATH, "w", encoding="utf-8"), indent=2)
+        paths.write_json(CONFIG_PATH, cfg, indent=2)
         root.destroy()
 
     bar = ttk.Frame(root)

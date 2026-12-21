@@ -70,8 +70,7 @@ def load_cfg():
 
 
 def save_cfg(cfg):
-    os.makedirs(os.path.dirname(paths.CONFIG_PATH), exist_ok=True)
-    json.dump(cfg, open(paths.CONFIG_PATH, "w", encoding="utf-8"), indent=2)
+    paths.write_json(paths.CONFIG_PATH, cfg, indent=2)
 
 
 class Icons:
@@ -232,12 +231,8 @@ class Menu:
         root.configure(bg=BG)
         root.geometry("1180x760" + paths.window_pos(120, 60))
         root.minsize(900, 560)
-        try:
-            root.attributes("-topmost", True)
-            root.lift()
-            root.focus_force()
-        except Exception:
-            pass
+        self.bring_front()
+        root.protocol("WM_DELETE_WINDOW", self.close)
 
         side = tk.Frame(root, bg=PANEL, width=200)
         side.pack(side="left", fill="y")
@@ -260,6 +255,52 @@ class Menu:
         self.body = tk.Frame(root, bg=BG)
         self.body.pack(side="left", fill="both", expand=True)
         self.show(start, select_item=select_item)
+        self.poll()
+
+    def bring_front(self):
+        """Frem paa den anden skaerm. Kun 'altid oeverst' et kort oejeblik, saa menuen ikke
+        bliver liggende hen over felterne i videoen (dem skal du kunne klikke paa)."""
+        root = self.root
+        try:
+            root.deiconify()
+            root.attributes("-topmost", True)
+            root.lift()
+            root.focus_force()
+            root.after(1500, lambda: root.attributes("-topmost", False))
+        except Exception:
+            pass
+
+    def poll(self):
+        """Hvert halve sekund: fortael videoen at menuen er aaben, og se om den beder os komme frem."""
+        paths.touch(paths.MENU_ALIVE)
+        req = paths.read_json(paths.MENU_SHOW)
+        if req is not None:
+            paths.remove(paths.MENU_SHOW)
+            if req.get("reload"):
+                self.db = R.load_db()
+                self.icons.reload()
+                self.status.set("Ikon gemt. Programmet indlæser det selv.")
+            self.bring_front()
+            page = req.get("page") or self.page
+            if req.get("item"):
+                self.show("items", select_item=req["item"])
+            elif req.get("page") or req.get("reload"):
+                self.show(page)
+        self.root.after(500, self.poll)
+
+    def close(self):
+        paths.remove(paths.MENU_ALIVE)
+        self.root.destroy()
+
+    def learn(self, it=None):
+        """Laer et ikon fra spillet: menuen gaar til side, og naeste klik paa et felt i videoen bruges."""
+        if not paths.video_running():
+            messagebox.showinfo("Lær ikon", "Start Rob Run Gem først (\"Start Rob Run Gem.bat\"), og åbn din vault "
+                                "i spillet. Så kan du klikke på feltet i videoen.", parent=self.root)
+            return
+        paths.start_learn(it["slug"] if it else None, it["name"] if it else None)
+        self.status.set("Klik på feltet i videoen. Højreklik i videoen for at annullere.")
+        self.root.iconify()
 
     # -- fælles
     def save(self, msg="Gemt. Programmet indlæser det selv."):
@@ -415,10 +456,12 @@ class Menu:
                 sets = ", ".join(set_short(self.db, sid) for sid in it["sets"]) or "ikke i noget set"
                 label(mid, sets, 9, fg=MUTED).pack(anchor="w")
                 if missing:
-                    label(r, "mangler ikon - klik på det i videoen", 9, fg=WARN).pack(side="left", padx=8)
+                    label(r, "mangler ikon", 9, fg=WARN).pack(side="left", padx=8)
                 elif it["slug"] in self.icons.user:
                     label(r, "dit ikon", 9, fg=GREEN).pack(side="left", padx=8)
                 button(r, "Ret", lambda i=it: ItemDialog(self, i)).pack(side="right")
+                button(r, "Lær ikon i videoen", lambda i=it: self.learn(i),
+                       "main" if missing else "normal").pack(side="right", padx=6)
             if n == 0:
                 label(sc.inner, "Ingen items passer.", fg=MUTED).pack(anchor="w", pady=20)
         q.trace_add("write", fill)
@@ -437,8 +480,8 @@ class Menu:
              lambda: SetDialog(self, None)),
             ("Lær et ikon fra et skærmbillede", "Har spillet fået ny grafik? Vælg et skærmbillede,\n"
              "klik på feltet og sig hvad det er.", lambda: ScreenshotDialog(self)),
-            ("Lær et ikon fra spillet", "Det hurtigste: åbn vaulten, og klik på feltet\ni videoen på din "
-             "anden skærm. Så åbner et lille vindue.", None),
+            ("Lær et ikon fra spillet", "Det hurtigste: åbn vaulten i spillet, tryk Start,\nog klik på feltet i "
+             "videoen. Menuen går til side imens.", lambda: self.learn()),
         ]
         for i, (title, text, cmd) in enumerate(choices):
             c = tk.Frame(grid, bg=CARD, padx=18, pady=16, cursor="hand2" if cmd else "")
@@ -707,8 +750,9 @@ class ItemDialog(Dialog):
         ic.pack(fill="x", padx=20, pady=(8, 0))
         if it:
             tk.Label(ic, image=menu.icons.photo(it, 44, BG), bg=BG).pack(side="left")
-        label(ic, "Ikon: klik på feltet i videoen, eller", 10, fg=MUTED).pack(side="left", padx=8)
-        button(ic, "vælg skærmbillede ...", self.pick_shot).pack(side="left")
+        label(ic, "Ikon:", 10, fg=MUTED).pack(side="left", padx=8)
+        button(ic, "klik på det i videoen", self.pick_video, "main").pack(side="left")
+        button(ic, "vælg skærmbillede ...", self.pick_shot).pack(side="left", padx=6)
         extra = ("Slet item", self.delete) if it else None
         self.buttons("Gem", self.ok, extra)
         e.focus_set()
@@ -742,6 +786,12 @@ class ItemDialog(Dialog):
         if self._store():
             self.destroy()
             self.menu.show(self.menu.page)
+
+    def pick_video(self):
+        it = self._store()
+        if it:
+            self.destroy()
+            self.menu.learn(it)
 
     def pick_shot(self):
         it = self._store()
@@ -965,4 +1015,4 @@ def main(start="sets", select_item=None):
 
 if __name__ == "__main__":
     args = sys.argv[1:]
-    main(start=args[0] if args else "sets")
+    main(start=args[0] if args else "sets", select_item=args[1] if len(args) > 1 else None)

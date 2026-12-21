@@ -118,8 +118,8 @@ def check(force=False):
                 with open(dest, "wb") as f:
                     f.write(zf.read(n))
     os.makedirs(work, exist_ok=True)
-    json.dump({"rev": man["rev"], "date": man.get("date"), "note": man.get("note", "")},
-              open(os.path.join(work, "rev.json"), "w", encoding="utf-8"))
+    paths.write_json(os.path.join(work, "rev.json"),
+                     {"rev": man["rev"], "date": man.get("date"), "note": man.get("note", "")})
     shutil.rmtree(paths.SHARED, ignore_errors=True)
     os.replace(work, paths.SHARED)
     return "Fælles rettelser opdateret (nr. %s)" % man["rev"]
@@ -134,8 +134,7 @@ def publisher_token():
 
 
 def save_publisher_token(tok):
-    os.makedirs(os.path.dirname(PUBLISHER_FILE), exist_ok=True)
-    json.dump({"token": tok.strip()}, open(PUBLISHER_FILE, "w", encoding="utf-8"))
+    paths.write_json(PUBLISHER_FILE, {"token": tok.strip()})
 
 
 def remove_publisher_token():

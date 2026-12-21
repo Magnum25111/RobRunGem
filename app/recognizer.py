@@ -52,9 +52,7 @@ def save_user_db(db):
             members.setdefault(e["slug"], []).append(st["id"])
     for it in db["items"]:
         it["sets"] = sorted(set(members.get(it["slug"], [])))
-    tmp = USER_DB + ".tmp"
-    json.dump(db, open(tmp, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
-    os.replace(tmp, USER_DB)
+    paths.write_json(USER_DB, db, indent=1)
 
 
 def load_user_icons():
@@ -73,9 +71,7 @@ def load_shared_icons():
 
 def save_user_icons(lst):
     os.makedirs(USER_ICONS, exist_ok=True)
-    tmp = USER_ICONS_JSON + ".tmp"
-    json.dump(lst, open(tmp, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
-    os.replace(tmp, USER_ICONS_JSON)
+    paths.write_json(USER_ICONS_JSON, lst, indent=1)
 
 
 def add_user_icon(icon_bgra, slug, scale_1080p, note=""):
