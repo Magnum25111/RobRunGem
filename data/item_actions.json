@@ -11,6 +11,12 @@
 "action": "protect",
 "icon": "afak_1.png"
 },
+"alcohol_1": {
+"name": "Black Pirate Bottle",
+"category": "Valuables",
+"action": "sell",
+"icon": "alcohol_1.png"
+},
 "alcohol_10": {
 "name": "Old Pocket Bottle",
 "category": "Valuables",
@@ -47,17 +53,11 @@
 "action": "sell",
 "icon": "alcohol_15.png"
 },
-"alcohol_1": {
-"name": "Black Pirate Bottle",
-"category": "Valuables",
-"action": "sell",
-"icon": "alcohol_1.png"
-},
 "alcohol_2": {
-"name": "Happy Forester Bottle",
+"name": "Krystal Light Bottle",
 "category": "Valuables",
 "action": "sell",
-"icon": "alcohol_2.png"
+"icon": "alcohol_4.png"
 },
 "alcohol_3": {
 "name": "Diamond Breeze Bottle",
@@ -66,10 +66,10 @@
 "icon": "alcohol_3.png"
 },
 "alcohol_4": {
-"name": "Krystal Light Bottle",
+"name": "Happy Forester Bottle",
 "category": "Valuables",
 "action": "sell",
-"icon": "alcohol_4.png"
+"icon": "alcohol_2.png"
 },
 "alcohol_5": {
 "name": "Golden Jaguar Bottle",
@@ -173,6 +173,12 @@
 "action": "protect",
 "icon": "armor_plate_1.png"
 },
+"armor_plate_2": {
+"name": "Steel Plate",
+"category": "Armor",
+"action": "protect",
+"icon": "armor_plate_2.png"
+},
 "atm": {
 "name": "ATM",
 "category": "Plot buildings",
@@ -185,11 +191,41 @@
 "action": "protect",
 "icon": "auto_flipper_1.png"
 },
+"backpack_2": {
+"name": "Sports Bag",
+"category": "Bags & Pouches",
+"action": "protect",
+"icon": "backpack_2.png"
+},
+"backpack_3": {
+"name": "Sports Bag",
+"category": "Bags & Pouches",
+"action": "protect",
+"icon": "backpack_3.png"
+},
+"backpack_4": {
+"name": "Sports Bag",
+"category": "Bags & Pouches",
+"action": "protect",
+"icon": "backpack_4.png"
+},
 "bank_cargo_cashbag": {
 "name": "Bank Money Bag",
 "category": "Cargo",
 "action": "protect",
 "icon": "bank_cargo_cashbag.png"
+},
+"barbed_wire_1": {
+"name": "Barbed Wire",
+"category": "Security",
+"action": "protect",
+"icon": "barbed_wire_1.png"
+},
+"barbed_wire_electric_1": {
+"name": "Electrified Barbed Wire",
+"category": "Security",
+"action": "protect",
+"icon": "barbed_wire_electric_1.png"
 },
 "baseball_card_1": {
 "name": "Eason McKinley Card",
@@ -226,6 +262,30 @@
 "category": "Valuables",
 "action": "sell",
 "icon": "baseball_card_6.png"
+},
+"belt_1": {
+"name": "Versatile Pouch",
+"category": "Bags & Pouches",
+"action": "protect",
+"icon": "belt_1.png"
+},
+"belt_2": {
+"name": "Versatile Pouch",
+"category": "Bags & Pouches",
+"action": "protect",
+"icon": "belt_2.png"
+},
+"belt_3": {
+"name": "Versatile Pouch",
+"category": "Bags & Pouches",
+"action": "protect",
+"icon": "belt_3.png"
+},
+"belt_4": {
+"name": "Versatile Pouch",
+"category": "Bags & Pouches",
+"action": "protect",
+"icon": "belt_4.png"
 },
 "blade_1": {
 "name": "Imperial Collectible Knife",
@@ -347,6 +407,18 @@
 "action": "protect",
 "icon": "bush_drugs_1.png"
 },
+"bush_drugs_2": {
+"name": "Harvest Bag",
+"category": "Cargo",
+"action": "protect",
+"icon": "bush_drugs_2.png"
+},
+"bush_drugs_3": {
+"name": "Harvest Bag",
+"category": "Cargo",
+"action": "protect",
+"icon": "bush_drugs_3.png"
+},
 "camera_1": {
 "name": "EOS 900 Camera",
 "category": "Valuables",
@@ -384,28 +456,28 @@
 "icon": "car_device_1.png"
 },
 "car_device_2": {
-"name": "Dashcam",
-"category": "Valuables",
-"action": "sell",
-"icon": "car_device_2.png"
-},
-"car_device_3": {
-"name": "Premium Dashcam",
-"category": "Valuables",
-"action": "sell",
-"icon": "car_device_3.png"
-},
-"car_device_4": {
 "name": "Cheap Car Stereo",
 "category": "Valuables",
 "action": "sell",
 "icon": "car_device_4.png"
 },
-"car_device_5": {
+"car_device_3": {
+"name": "Dashcam",
+"category": "Valuables",
+"action": "sell",
+"icon": "car_device_2.png"
+},
+"car_device_4": {
 "name": "Car Stereo",
 "category": "Valuables",
 "action": "sell",
 "icon": "car_device_5.png"
+},
+"car_device_5": {
+"name": "Premium Dashcam",
+"category": "Valuables",
+"action": "sell",
+"icon": "car_device_3.png"
 },
 "car_device_6": {
 "name": "Premium Car Stereo",
@@ -641,6 +713,12 @@
 "action": "protect",
 "icon": "cargo_contraband_bag_2.png"
 },
+"cargo_drugbag": {
+"name": "Powder Bag",
+"category": "Cargo",
+"action": "protect",
+"icon": "cargo_drugbag.png"
+},
 "cargo_drugbag_1": {
 "name": "Pure Powder Bag",
 "category": "Cargo",
@@ -652,12 +730,6 @@
 "category": "Cargo",
 "action": "protect",
 "icon": "cargo_drugbag_2.png"
-},
-"cargo_drugbag": {
-"name": "Powder Bag",
-"category": "Cargo",
-"action": "protect",
-"icon": "cargo_drugbag.png"
 },
 "cargo_electronics": {
 "name": "Electronics Crate",
@@ -671,6 +743,12 @@
 "action": "protect",
 "icon": "cargo_exchange_workbench_1.png"
 },
+"cargo_exchange_workbench_additional_double_slot_upgrade": {
+"name": "Tool Box (double slot)",
+"category": "Cargo",
+"action": "protect",
+"icon": "cargo_exchange_workbench_additional_double_slot_upgrade.png"
+},
 "cargo_exchange_workbench_additional_slot": {
 "name": "Tool Box",
 "category": "Cargo",
@@ -682,6 +760,12 @@
 "category": "Cargo",
 "action": "protect",
 "icon": "cargo_exchange_workbench_speedup_upgrade_1.png"
+},
+"cargo_exchange_workbench_speedup_upgrade_2": {
+"name": "Label Printer",
+"category": "Cargo",
+"action": "protect",
+"icon": "cargo_exchange_workbench_speedup_upgrade_2.png"
 },
 "cargo_exchange_workbench_upgrade_additional": {
 "name": "Cargo Slot",
@@ -730,6 +814,18 @@
 "category": "Cargo",
 "action": "protect",
 "icon": "cargo_minimarket.png"
+},
+"cargo_newyear_1": {
+"name": "New Year's Gift (epic cargo)",
+"category": "Cargo",
+"action": "protect",
+"icon": "cargo_newyear_1.png"
+},
+"cargo_newyear_common_1": {
+"name": "New Year's Gift (uncommon cargo)",
+"category": "Cargo",
+"action": "protect",
+"icon": "cargo_newyear_common_1.png"
 },
 "cargo_open_workbench_1": {
 "name": "Cargo Workbench",
@@ -815,6 +911,12 @@
 "action": "protect",
 "icon": "cargo_statue.png"
 },
+"cargo_suitcase": {
+"name": "White Suitcase",
+"category": "Cargo",
+"action": "protect",
+"icon": "cargo_suitcase.png"
+},
 "cargo_suitcase_2": {
 "name": "Blue Suitcase",
 "category": "Cargo",
@@ -826,12 +928,6 @@
 "category": "Cargo",
 "action": "protect",
 "icon": "cargo_suitcase_3.png"
-},
-"cargo_suitcase": {
-"name": "White Suitcase",
-"category": "Cargo",
-"action": "protect",
-"icon": "cargo_suitcase.png"
 },
 "cash_1": {
 "name": "Cash",
@@ -881,6 +977,12 @@
 "action": "protect",
 "icon": "clan_alarm_1.png"
 },
+"collection_reward_cargo": {
+"name": "Collection Crate",
+"category": "Cargo",
+"action": "protect",
+"icon": "collection_reward_cargo.png"
+},
 "collection_reward_cargo_2": {
 "name": "Collection Crate",
 "category": "Cargo",
@@ -898,12 +1000,6 @@
 "category": "Cargo",
 "action": "protect",
 "icon": "collection_reward_cargo_4.png"
-},
-"collection_reward_cargo": {
-"name": "Collection Crate",
-"category": "Cargo",
-"action": "protect",
-"icon": "collection_reward_cargo.png"
 },
 "collection_table": {
 "name": "Collection Table",
@@ -1031,6 +1127,12 @@
 "action": "protect",
 "icon": "decoder_1.png"
 },
+"decoder_2": {
+"name": "Decoder",
+"category": "Laboratory",
+"action": "protect",
+"icon": "decoder_2.png"
+},
 "decoder_3": {
 "name": "Decoder",
 "category": "Laboratory",
@@ -1049,6 +1151,18 @@
 "action": "protect",
 "icon": "defense_module_2.png"
 },
+"defense_module_3": {
+"name": "Electronic Fuse",
+"category": "Laboratory",
+"action": "protect",
+"icon": "defense_module_3.png"
+},
+"defense_module_4": {
+"name": "Electronic Fuse",
+"category": "Laboratory",
+"action": "protect",
+"icon": "defense_module_4.png"
+},
 "deposit_box_1_cumulative": {
 "name": "Deposit Box Keys",
 "category": "Cumulative items",
@@ -1060,6 +1174,30 @@
 "category": "Valuables",
 "action": "sell",
 "icon": "dildo_1.png"
+},
+"doll_1": {
+"name": "Sheriff Matryoshka",
+"category": "Misc",
+"action": "protect",
+"icon": "doll_1.png"
+},
+"doll_2": {
+"name": "Robber Matryoshka",
+"category": "Misc",
+"action": "protect",
+"icon": "doll_2.png"
+},
+"doll_3": {
+"name": "Crime Boss Matryoshka",
+"category": "Misc",
+"action": "protect",
+"icon": "doll_3.png"
+},
+"doll_4": {
+"name": "Skull Matryoshka",
+"category": "Misc",
+"action": "protect",
+"icon": "doll_4.png"
 },
 "dp9_m1": {
 "name": "DP-9 Mk1",
@@ -1187,6 +1325,12 @@
 "action": "sell",
 "icon": "equip_carbine_4.png"
 },
+"equipment_1": {
+"name": "Laser Rangefinder",
+"category": "Valuables",
+"action": "sell",
+"icon": "equipment_1.png"
+},
 "equipment_10": {
 "name": "Premium Multitool",
 "category": "Valuables",
@@ -1204,12 +1348,6 @@
 "category": "Valuables",
 "action": "sell",
 "icon": "equipment_12.png"
-},
-"equipment_1": {
-"name": "Laser Rangefinder",
-"category": "Valuables",
-"action": "sell",
-"icon": "equipment_1.png"
 },
 "equipment_2": {
 "name": "Binoculars",
@@ -1373,6 +1511,24 @@
 "action": "sell",
 "icon": "gemstone_5.png"
 },
+"gift_1": {
+"name": "Small Gift",
+"category": "Misc",
+"action": "protect",
+"icon": "gift_1.png"
+},
+"gift_2": {
+"name": "Medium Gift",
+"category": "Misc",
+"action": "protect",
+"icon": "gift_2.png"
+},
+"gift_3": {
+"name": "Large Gift",
+"category": "Misc",
+"action": "protect",
+"icon": "gift_3.png"
+},
 "glass_cutter_1": {
 "name": "Glass Cutter",
 "category": "Breaching tools",
@@ -1523,6 +1679,12 @@
 "action": "protect",
 "icon": "injector_1.png"
 },
+"injector_2": {
+"name": "Injector",
+"category": "Medicine",
+"action": "protect",
+"icon": "injector_2.png"
+},
 "item_cargo_production_workbench_1": {
 "name": "Chemical Reactor",
 "category": "Laboratory",
@@ -1637,6 +1799,12 @@
 "action": "protect",
 "icon": "lab_flask_1_cumulative.png"
 },
+"laptop": {
+"name": "Black Market",
+"category": "NPC",
+"action": "protect",
+"icon": "laptop.png"
+},
 "laptop_1": {
 "name": "AIR-P Laptop",
 "category": "Valuables",
@@ -1672,12 +1840,6 @@
 "category": "Valuables",
 "action": "sell",
 "icon": "laptop_6.png"
-},
-"laptop": {
-"name": "Black Market",
-"category": "NPC",
-"action": "protect",
-"icon": "laptop.png"
 },
 "lbr44_m1": {
 "name": "LBR-44 Mk1",
@@ -1751,6 +1913,30 @@
 "action": "sell",
 "icon": "lottery_ticket.png"
 },
+"lottery_ticket_high_1": {
+"name": "Lottery Ticket (big prize)",
+"category": "Valuables",
+"action": "protect",
+"icon": "lottery_ticket_high_1.png"
+},
+"lottery_ticket_jackpot_1": {
+"name": "Lottery Ticket (jackpot)",
+"category": "Valuables",
+"action": "protect",
+"icon": "lottery_ticket_jackpot_1.png"
+},
+"lottery_ticket_low_1": {
+"name": "Lottery Ticket (small prize)",
+"category": "Valuables",
+"action": "protect",
+"icon": "lottery_ticket_low_1.png"
+},
+"lottery_ticket_medium_1": {
+"name": "Lottery Ticket (medium prize)",
+"category": "Valuables",
+"action": "protect",
+"icon": "lottery_ticket_medium_1.png"
+},
 "m249_m2": {
 "name": "LM 249 Mk2",
 "category": "Weapons",
@@ -1792,6 +1978,18 @@
 "category": "Plot buildings",
 "action": "protect",
 "icon": "money_workbench_speedup_1.png"
+},
+"money_workbench_speedup_2": {
+"name": "Banknote Counter",
+"category": "Plot buildings",
+"action": "protect",
+"icon": "money_workbench_speedup_2.png"
+},
+"money_workbench_speedup_3": {
+"name": "Banknote Counter",
+"category": "Plot buildings",
+"action": "protect",
+"icon": "money_workbench_speedup_3.png"
 },
 "mp_ammo_1": {
 "name": "SMG Ammo",
@@ -1859,11 +2057,23 @@
 "action": "sell",
 "icon": "package.png"
 },
+"package_2": {
+"name": "U-Pax Parcel",
+"category": "Misc",
+"action": "protect",
+"icon": "package_2.png"
+},
 "painkiller_1": {
 "name": "Painkillers",
 "category": "Medicine",
 "action": "protect",
 "icon": "painkiller_1.png"
+},
+"painkiller_2": {
+"name": "Painkillers",
+"category": "Medicine",
+"action": "protect",
+"icon": "painkiller_2.png"
 },
 "pdw90_m1": {
 "name": "PDW90 Mk1",
@@ -1991,11 +2201,29 @@
 "action": "sell",
 "icon": "phone_5.png"
 },
+"picture_fake_1": {
+"name": "Painting (print)",
+"category": "Valuables",
+"action": "sell",
+"icon": "picture_fake_1.png"
+},
 "picture_tube_1": {
 "name": "Painting",
 "category": "Valuables",
 "action": "sell",
 "icon": "picture_tube_1.png"
+},
+"picture_tube_2": {
+"name": "Painting",
+"category": "Valuables",
+"action": "sell",
+"icon": "picture_tube_2.png"
+},
+"picture_tube_3": {
+"name": "Painting",
+"category": "Valuables",
+"action": "sell",
+"icon": "picture_tube_3.png"
 },
 "pistol_ammo_1": {
 "name": "Pistol Ammo",
@@ -2057,11 +2285,41 @@
 "action": "sell",
 "icon": "poker_cards_5.png"
 },
+"poker_case_1": {
+"name": "Poker Case",
+"category": "Misc",
+"action": "protect",
+"icon": "poker_case_1.png"
+},
 "poker_chips_1": {
 "name": "Poker Chips",
 "category": "Valuables",
 "action": "sell",
 "icon": "poker_chips_1.png"
+},
+"police_badge_1": {
+"name": "Sergeant's Badge",
+"category": "Documents",
+"action": "protect",
+"icon": "police_badge_1.png"
+},
+"police_badge_2": {
+"name": "Lieutenant's Badge",
+"category": "Documents",
+"action": "protect",
+"icon": "police_badge_2.png"
+},
+"police_badge_3": {
+"name": "Captain's Badge",
+"category": "Documents",
+"action": "protect",
+"icon": "police_badge_3.png"
+},
+"police_case_1": {
+"name": "Police Case",
+"category": "Misc",
+"action": "protect",
+"icon": "police_case_1.png"
 },
 "police_evidence_1": {
 "name": "Evidence",
@@ -2159,11 +2417,113 @@
 "action": "protect",
 "icon": "room_key_1.png"
 },
+"room_key_10": {
+"name": "Room Key #10",
+"category": "Keys",
+"action": "protect",
+"icon": "room_key_10.png"
+},
+"room_key_11": {
+"name": "Room Key #11",
+"category": "Keys",
+"action": "protect",
+"icon": "room_key_11.png"
+},
+"room_key_12": {
+"name": "Room Key #12",
+"category": "Keys",
+"action": "protect",
+"icon": "room_key_12.png"
+},
+"room_key_13": {
+"name": "Room Key #13",
+"category": "Keys",
+"action": "protect",
+"icon": "room_key_13.png"
+},
+"room_key_2": {
+"name": "Room Key #2",
+"category": "Keys",
+"action": "protect",
+"icon": "room_key_2.png"
+},
+"room_key_3": {
+"name": "Room Key #3",
+"category": "Keys",
+"action": "protect",
+"icon": "room_key_3.png"
+},
+"room_key_4": {
+"name": "Room Key #4",
+"category": "Keys",
+"action": "protect",
+"icon": "room_key_4.png"
+},
+"room_key_5": {
+"name": "Room Key #5",
+"category": "Keys",
+"action": "protect",
+"icon": "room_key_5.png"
+},
+"room_key_6": {
+"name": "Room Key #6",
+"category": "Keys",
+"action": "protect",
+"icon": "room_key_6.png"
+},
+"room_key_7": {
+"name": "Room Key #7",
+"category": "Keys",
+"action": "protect",
+"icon": "room_key_7.png"
+},
+"room_key_8": {
+"name": "Room Key #8",
+"category": "Keys",
+"action": "protect",
+"icon": "room_key_8.png"
+},
+"room_key_9": {
+"name": "Room Key #9",
+"category": "Keys",
+"action": "protect",
+"icon": "room_key_9.png"
+},
 "roulette": {
 "name": "Roulette",
 "category": "Furniture & objects",
 "action": "protect",
 "icon": "roulette.png"
+},
+"roulette_chip_1": {
+"name": "Chips 1,000",
+"category": "Misc",
+"action": "protect",
+"icon": "roulette_chip_1.png"
+},
+"roulette_chip_100": {
+"name": "Chips 100,000",
+"category": "Misc",
+"action": "protect",
+"icon": "roulette_chip_100.png"
+},
+"roulette_chip_25": {
+"name": "Chips 25,000",
+"category": "Misc",
+"action": "protect",
+"icon": "roulette_chip_25.png"
+},
+"roulette_chip_5": {
+"name": "Chips 5,000",
+"category": "Misc",
+"action": "protect",
+"icon": "roulette_chip_5.png"
+},
+"roulette_chip_50": {
+"name": "Chips 50,000",
+"category": "Misc",
+"action": "protect",
+"icon": "roulette_chip_50.png"
 },
 "royal_e": {
 "name": "Royal E",
@@ -2189,11 +2549,101 @@
 "action": "protect",
 "icon": "safe_key_1.png"
 },
+"safe_key_10": {
+"name": "Safe Key #10",
+"category": "Keys",
+"action": "protect",
+"icon": "safe_key_10.png"
+},
+"safe_key_11": {
+"name": "Safe Key #11",
+"category": "Keys",
+"action": "protect",
+"icon": "safe_key_11.png"
+},
+"safe_key_12": {
+"name": "Safe Key #12",
+"category": "Keys",
+"action": "protect",
+"icon": "safe_key_12.png"
+},
+"safe_key_13": {
+"name": "Safe Key #13",
+"category": "Keys",
+"action": "protect",
+"icon": "safe_key_13.png"
+},
+"safe_key_14": {
+"name": "Safe Key #14",
+"category": "Keys",
+"action": "protect",
+"icon": "safe_key_14.png"
+},
+"safe_key_2": {
+"name": "Safe Key #2",
+"category": "Keys",
+"action": "protect",
+"icon": "safe_key_2.png"
+},
+"safe_key_3": {
+"name": "Safe Key #3",
+"category": "Keys",
+"action": "protect",
+"icon": "safe_key_3.png"
+},
+"safe_key_4": {
+"name": "Safe Key #4",
+"category": "Keys",
+"action": "protect",
+"icon": "safe_key_4.png"
+},
+"safe_key_5": {
+"name": "Safe Key #5",
+"category": "Keys",
+"action": "protect",
+"icon": "safe_key_5.png"
+},
+"safe_key_6": {
+"name": "Safe Key #6",
+"category": "Keys",
+"action": "protect",
+"icon": "safe_key_6.png"
+},
+"safe_key_7": {
+"name": "Safe Key #7",
+"category": "Keys",
+"action": "protect",
+"icon": "safe_key_7.png"
+},
+"safe_key_8": {
+"name": "Safe Key #8",
+"category": "Keys",
+"action": "protect",
+"icon": "safe_key_8.png"
+},
+"safe_key_9": {
+"name": "Safe Key #9",
+"category": "Keys",
+"action": "protect",
+"icon": "safe_key_9.png"
+},
 "settlement_sale_1": {
 "name": "Settlement Title",
 "category": "Documents",
 "action": "protect",
 "icon": "settlement_sale_1.png"
+},
+"settlement_sale_2": {
+"name": "Settlement Title",
+"category": "Documents",
+"action": "protect",
+"icon": "settlement_sale_2.png"
+},
+"settlement_sale_3": {
+"name": "Settlement Title",
+"category": "Documents",
+"action": "protect",
+"icon": "settlement_sale_3.png"
 },
 "shelving_1": {
 "name": "Small Rack",
@@ -2327,6 +2777,12 @@
 "action": "protect",
 "icon": "storage_lockpick_1.png"
 },
+"super_bolt_cutter": {
+"name": "Bolt Cutter (reusable)",
+"category": "Breaching tools",
+"action": "protect",
+"icon": "super_bolt_cutter.png"
+},
 "table_cargo_production_workbench_1": {
 "name": "Chemical Reactor",
 "category": "Laboratory",
@@ -2399,6 +2855,12 @@
 "action": "sell",
 "icon": "toy_5.png"
 },
+"trinketbox_1": {
+"name": "Jewelry Box",
+"category": "Misc",
+"action": "protect",
+"icon": "trinketbox_1.png"
+},
 "usb_1_cumulative": {
 "name": "USB Hacking Tool",
 "category": "Cumulative items",
@@ -2428,6 +2890,12 @@
 "category": "Cargo",
 "action": "protect",
 "icon": "valuable_cargo_1.png"
+},
+"valuable_cargo_2": {
+"name": "Valuable Cargo (exotic)",
+"category": "Cargo",
+"action": "protect",
+"icon": "valuable_cargo_2.png"
 },
 "vehicle_lockpick_1": {
 "name": "Trunk Lockpick",
@@ -2524,6 +2992,36 @@
 "category": "Keys",
 "action": "protect",
 "icon": "vip_key_1.png"
+},
+"vip_key_2": {
+"name": "Keycard #2",
+"category": "Keys",
+"action": "protect",
+"icon": "vip_key_2.png"
+},
+"vip_key_3": {
+"name": "Keycard #3",
+"category": "Keys",
+"action": "protect",
+"icon": "vip_key_3.png"
+},
+"vip_key_4": {
+"name": "ID Card #4",
+"category": "Keys",
+"action": "protect",
+"icon": "vip_key_4.png"
+},
+"vip_key_5": {
+"name": "ID Card #5",
+"category": "Keys",
+"action": "protect",
+"icon": "vip_key_5.png"
+},
+"vip_key_6": {
+"name": "Keycard #6",
+"category": "Keys",
+"action": "protect",
+"icon": "vip_key_6.png"
 },
 "vulture_m1": {
 "name": "Vulture 50 Mk1",
@@ -2676,7 +3174,7 @@
 "icon": "weapon_tag12_mk3.png"
 },
 "weapon_trinket_1": {
-"name": "Tactical Flashlight",
+"name": "Gyroscope",
 "category": "Weapons",
 "action": "protect",
 "icon": "weapon_trinket_1.png"
@@ -2694,22 +3192,28 @@
 "icon": "weapon_trinket_3.png"
 },
 "weapon_trinket_4": {
-"name": "Gyroscope",
-"category": "Weapons",
-"action": "protect",
-"icon": "weapon_trinket_4.png"
-},
-"weapon_trinket_5": {
 "name": "Modern Compass",
 "category": "Weapons",
 "action": "protect",
 "icon": "weapon_trinket_5.png"
 },
-"weapon_trinket_6": {
+"weapon_trinket_5": {
 "name": "Tactical Sensor",
 "category": "Weapons",
 "action": "protect",
+"icon": "weapon_trinket_4.png"
+},
+"weapon_trinket_6": {
+"name": "Chronograph",
+"category": "Weapons",
+"action": "protect",
 "icon": "weapon_trinket_6.png"
+},
+"weapon_trinket_7": {
+"name": "Ballistics Computer",
+"category": "Weapons",
+"action": "protect",
+"icon": "weapon_trinket_7.png"
 },
 "weapon_trinket_8": {
 "name": "Chronograph",
@@ -2740,107 +3244,5 @@
 "category": "Keys",
 "action": "protect",
 "icon": "yacht_key_1.png"
-},
-"decoder_2": {
-"name": "Decoder",
-"category": "Laboratory",
-"action": "protect",
-"icon": "decoder_2.png"
-},
-"gift_1": {
-"name": "Small Gift",
-"category": "Misc",
-"action": "protect",
-"icon": "gift_1.png"
-},
-"gift_2": {
-"name": "Medium Gift",
-"category": "Misc",
-"action": "protect",
-"icon": "gift_2.png"
-},
-"gift_3": {
-"name": "Large Gift",
-"category": "Misc",
-"action": "protect",
-"icon": "gift_3.png"
-},
-"trinketbox_1": {
-"name": "Jewelry Box",
-"category": "Misc",
-"action": "protect",
-"icon": "trinketbox_1.png"
-},
-"doll_1": {
-"name": "Sheriff Matryoshka",
-"category": "Misc",
-"action": "protect",
-"icon": "doll_1.png"
-},
-"doll_2": {
-"name": "Robber Matryoshka",
-"category": "Misc",
-"action": "protect",
-"icon": "doll_2.png"
-},
-"doll_3": {
-"name": "Crime Boss Matryoshka",
-"category": "Misc",
-"action": "protect",
-"icon": "doll_3.png"
-},
-"doll_4": {
-"name": "Skull Matryoshka",
-"category": "Misc",
-"action": "protect",
-"icon": "doll_4.png"
-},
-"package_2": {
-"name": "U-Pax Parcel",
-"category": "Misc",
-"action": "protect",
-"icon": "package_2.png"
-},
-"police_case_1": {
-"name": "Police Case",
-"category": "Misc",
-"action": "protect",
-"icon": "police_case_1.png"
-},
-"poker_case_1": {
-"name": "Poker Case",
-"category": "Misc",
-"action": "protect",
-"icon": "poker_case_1.png"
-},
-"barbed_wire_1": {
-"name": "Barbed Wire",
-"category": "Security",
-"action": "protect",
-"icon": "barbed_wire_1.png"
-},
-"barbed_wire_electric_1": {
-"name": "Electrified Barbed Wire",
-"category": "Security",
-"action": "protect",
-"icon": "barbed_wire_electric_1.png"
-},
-"cargo_newyear_1": {
-"name": "New Year's Gift (epic cargo)",
-"category": "Cargo",
-"action": "protect",
-"icon": "cargo_newyear_1.png"
-},
-"cargo_newyear_common_1": {
-"name": "New Year's Gift (uncommon cargo)",
-"category": "Cargo",
-"action": "protect",
-"icon": "cargo_newyear_common_1.png"
-},
-"valuable_cargo_2": {
-"name": "Valuable Cargo (exotic)",
-"category": "Cargo",
-"action": "protect",
-"icon": "valuable_cargo_2.png"
 }
 }
