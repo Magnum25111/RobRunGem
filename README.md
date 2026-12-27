@@ -17,8 +17,17 @@ Viser live på din anden skærm, hvilke items i din vault du skal **gemme** til 
 - Luk programmet med **Q** (mens vinduet er fremme) eller dobbeltklik på `app\stop.bat`.
 - Åbn vaulten. Det du skal **gemme**, får en grøn ramme. Alt andet er umarkeret.
 - Øverst til venstre står fps (videoens hastighed) og optagelsens hastighed.
-- Taster i videovinduet: **S** = sets, **E** = menu, **F** = vis/skjul fps, **Q** = luk.
+- Taster i videovinduet: **G** = sortér, **S** = sets, **E** = menu, **F** = vis/skjul fps, **Q** = luk.
 - Items, programmet har set før, huskes (fil: `app/seen_cache.json`), så de vises øjeblikkeligt.
+
+## Sortér efter collections (tast G)
+Tryk **G** eller på **SORTÉR** øverst i videoen, mens din safe er åben. Tryk igen for at gå tilbage til de grønne rammer.
+- **På felterne**: hvert set har sin egen farve og sit eget nummer (B = Basis, R = Rare, U = Unique, samme numre som i menuen). Felter uden farve er ikke med i et af dine valgte sets, eller også kender programmet dem ikke.
+- **Til venstre**: dine sets med de færdige øverst, og derefter dem, der mangler færrest items. Rødt er det, du mangler. "AKTIVT" betyder, at spillet viser en lup på et af itemsene, fordi settet ligger på dit Collection Table nu.
+- **Til højre**: et forslag til, hvor tingene kan ligge, når de er samlet set for set. Hold musen over et item i spillet, så lyser resten af settet op i forslaget.
+- **Rul én gang ned gennem hele safen**, så alt bliver talt med. Programmet husker rækkerne og siger til, hvis der mangler nogle.
+
+Programmet flytter ikke noget. Du flytter selv tingene i spillet. Det tæller den åbne beholder og din taske, ikke flere safes på én gang.
 
 ## Ret selv (uden at kode)
 **Musen i videoen:** din mus vises som en hvid pil i videoen, når den er på spilskærmen. Programmet spørger kun Windows, hvor musen står, og rører ikke spillet. Slå det fra med `"show_cursor": false` i config.json.
@@ -62,6 +71,8 @@ Bemærk: når du klikker i videovinduet, får det fokus. Klik tilbage i spillet 
 
 ## Filer
 - `app/app.py` – live-videoen
+- `app/sorting.py` – optælling, sets og forslag til placering (test: `python build/test_sorting.py`)
+- `app/sort_view.py` – tegner sorteringen (tast G)
 - `app/sets_dialog.py` – vinduet til at vælge sets (tast S)
 - `app/menu.py` – menuen (tast E/S)
 - `app/sync.py` – deling af rettelser

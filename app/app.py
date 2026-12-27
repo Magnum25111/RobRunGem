@@ -4,7 +4,7 @@ Kigger KUN paa skaermbilledet, via Windows' egen skaermoptagelse (Desktop Duplic
 samme teknik som OBS og Discord). Laeser ikke spillets filer eller hukommelse, og sender
 ingen taster eller klik til spillet. Videoen vises 1:1 paa din ANDEN skaerm.
 
-Taster i videovinduet:  S = vaelg sets   E = editor   F = vis/skjul fps   Q = luk
+Taster i videovinduet:  G = sortér efter sets   S = vaelg sets   E = editor   F = vis/skjul fps   Q = luk
 Klik paa et felt i videoen for at rette hvad det er (fx "det her er X, skal gemmes").
 """
 import ctypes
@@ -25,6 +25,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import recognizer as R  # noqa: E402
+import sorting  # noqa: E402
 
 import paths  # noqa: E402
 CONFIG_PATH = paths.CONFIG_PATH
@@ -39,6 +40,7 @@ DEFAULT_CONFIG = {
     "show_fps": True,
     "show_cursor": True,       # vis musens plads i spillet som en pil i videoen
     "disabled_sets": [],
+    "sort_view": False,        # sortering efter sets (tast G)
 }
 
 
@@ -174,6 +176,12 @@ class Recognition(threading.Thread):
         self.results = []          # seneste resultat (bruges af videoen)
         self.vault_open = False
         self.last_vault_frame = None
+        self.sort_on = bool(cfg.get("sort_view"))
+        self.inventory = sorting.Inventory()
+        self.sort_state = None     # det sorterings-visningen tegner (skiftes ud paa en gang)
+        self.sort_tiles = []       # [(felt, set-id eller None)] for felterne paa skaermen lige nu
+        self.sort_key = None
+        self.meta = {}             # felt-indhold -> (antal, lup)
         self.last_seen = 0.0
         self.cache = {}
         try:
@@ -209,6 +217,8 @@ class Recognition(threading.Thread):
             self.dirty = True
             self.pos_memory = {}
             self.shown = {}
+            self.meta = {}
+            self.inventory.reset()
 
     def save_cache(self):
         with self.lock:
@@ -248,6 +258,36 @@ class Recognition(threading.Thread):
                 dt = 0.1
             time.sleep(max(0.005, dt - (time.perf_counter() - t0)))
 
+    def sort_update(self, img, tiles):
+        """Tael items i beholderen og regn sets ud (kun naar sorterings-visningen er taendt)."""
+        rec = self.rec
+        if len(self.meta) > 3000:
+            self.meta = {}
+
+        def info(t):
+            key = tile_key(img, t)
+            with self.lock:
+                hit = self.cache.get(key, "missing")
+            if hit == "missing":
+                return None
+            m = self.meta.get(key)
+            if m is None:
+                m = self.meta[key] = (sorting.read_count(img, t), sorting.has_magnifier(img, t))
+            return (hit["slug"] if hit and not hit["slug"].startswith("_") else None,) + m
+
+        self.inventory.update(img, tiles, info)
+        key = (self.inventory.version, id(rec), frozenset(rec.enabled_sets))
+        if key != self.sort_key:
+            self.sort_state = self.inventory.state(rec.db, rec.enabled_sets)
+            self.sort_key = key
+        own = self.sort_state["own"]
+        out = []
+        for t in tiles:
+            got = info(t)
+            if got is not None:
+                out.append((t, own.get(got[0])))
+        self.sort_tiles = out
+
     def analyze(self, img):
         tiles = R.find_tiles(img)
         now = time.time()
@@ -282,6 +322,10 @@ class Recognition(threading.Thread):
         # vis en groen ramme lidt efter at den forsvandt et enkelt billede (fjerner blink)
         for pos in [p for p, (_, ts) in self.shown.items() if now - ts > 0.3]:
             del self.shown[pos]
+        if self.sort_on and self.vault_open and len(tiles) >= 2:
+            self.sort_update(img, tiles)
+        elif not self.vault_open:
+            self.inventory.close()
         if len(self.pos_memory) > 500:
             self.pos_memory = {p: v for p, v in self.pos_memory.items() if now - v[1] < 10}
         return [t for t, _ in self.shown.values()] if self.vault_open else []
@@ -296,6 +340,7 @@ def main():
         game_mon, win_mon = pick_monitors(sct.monitors, cfg)
     os.environ["SDL_VIDEO_WINDOW_POS"] = "%d,%d" % (win_mon["left"], win_mon["top"])
     import pygame
+    from sort_view import SortView
 
     rec = R.Recognizer()
     rec.only_keep = True
@@ -469,12 +514,23 @@ def main():
 
     MENU_BTN = pygame.Rect(W - 130, 8, 120, 36)    # knapper oeverst til hoejre i videoen
     LEARN_BTN = pygame.Rect(W - 330, 8, 190, 36)
+    SORT_BTN = pygame.Rect(W - 470, 8, 130, 36)
+    sort_lbl = font.render("SORTÉR", True, (214, 242, 74))
+    sort_lbl_on = font.render("SORTÉR", True, (20, 20, 20))
+    sort_view = SortView(pygame, W, H)
     learn_lbl = font.render("+ NYT IKON", True, (214, 242, 74))
     learn_lbl_on = font.render("ANNULLER", True, (20, 20, 20))
     big = pygame.font.SysFont("Segoe UI", 30, bold=True)
     yellow = (242, 200, 60)
     menu_opened = [0.0]
     menu_lbl = font.render("MENU", True, (214, 242, 74))
+
+    def toggle_sort():
+        recog.sort_on = not recog.sort_on
+        redraw[0] = True
+        c = paths.read_json(CONFIG_PATH, {}) or {}
+        c["sort_view"] = recog.sort_on
+        paths.write_json(CONFIG_PATH, c, indent=2)
 
     def open_menu(page):
         if time.time() - menu_opened[0] < 2:       # undgaa to menuer ved dobbeltklik
@@ -504,6 +560,8 @@ def main():
                     running = False
                 elif ev.key == pygame.K_f:
                     show_fps = not show_fps
+                elif ev.key == pygame.K_g:
+                    toggle_sort()
                 elif ev.key == pygame.K_s:
                     open_menu("sets")
                 elif ev.key == pygame.K_e:
@@ -518,6 +576,8 @@ def main():
             elif ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1:
                 if MENU_BTN.collidepoint(ev.pos):
                     open_menu("sets")
+                elif SORT_BTN.collidepoint(ev.pos):
+                    toggle_sort()
                 elif LEARN_BTN.collidepoint(ev.pos):
                     set_learn(None if learn[0] else {"until": time.time() + 90})
                 else:
@@ -584,8 +644,12 @@ def main():
             screen.blit(surf, (0, 0))
             last_shown[0], last_shown[1] = f, s
             keep = recog.results
-            for (x, y, w, h) in keep:
-                pygame.draw.rect(screen, green, (int(x * s), int(y * s), int(w * s), int(h * s)), 3)
+            sorting_now = recog.sort_on and recog.sort_state is not None and not learn[0]
+            if sorting_now:
+                sort_view.draw(screen, s, recog.rec, recog.sort_state, recog.sort_tiles, cur)
+            else:
+                for (x, y, w, h) in keep:
+                    pygame.draw.rect(screen, green, (int(x * s), int(y * s), int(w * s), int(h * s)), 3)
             if time.time() - learn_tiles[1] > 0.3:      # felternes pladser (til klik og gul markering)
                 learn_tiles[:] = [R.find_tiles(f, x_range=(0, fw)), time.time()]
                 remember(learn_tiles[0])
@@ -619,6 +683,10 @@ def main():
             pygame.draw.rect(screen, (30, 33, 38), MENU_BTN, border_radius=6)
             pygame.draw.rect(screen, (214, 242, 74), MENU_BTN, 2, border_radius=6)
             screen.blit(menu_lbl, menu_lbl.get_rect(center=MENU_BTN.center))
+            pygame.draw.rect(screen, (214, 242, 74) if recog.sort_on else (30, 33, 38), SORT_BTN, border_radius=6)
+            pygame.draw.rect(screen, (214, 242, 74), SORT_BTN, 2, border_radius=6)
+            lbl = sort_lbl_on if recog.sort_on else sort_lbl
+            screen.blit(lbl, lbl.get_rect(center=SORT_BTN.center))
             if learn[0]:
                 pygame.draw.rect(screen, yellow, LEARN_BTN, border_radius=6)
                 screen.blit(learn_lbl_on, learn_lbl_on.get_rect(center=LEARN_BTN.center))
@@ -628,7 +696,7 @@ def main():
                 screen.blit(learn_lbl, learn_lbl.get_rect(center=LEARN_BTN.center))
             if show_fps:
                 txt = ("v" + paths.version() + "   %d fps   (optagelse %d fps, %s)   GEM: %d     Klik paa felt = ret   "
-                       "S = sets  E = menu  F = fps  Q = luk") % (fps, capture.cap_fps, capture.backend, len(keep))
+                       "G = sortér  S = sets  E = menu  F = fps  Q = luk") % (fps, capture.cap_fps, capture.backend, len(keep))
                 img = font.render(txt, True, (255, 255, 255), (0, 0, 0))
                 screen.blit(img, (10, 10))
             if message[0] and time.time() < message[1]:
