@@ -24,10 +24,16 @@ Viser live på din anden skærm, hvilke items i din vault du skal **gemme** til 
 Tryk **G** eller på **SORTÉR** øverst i videoen, mens din safe er åben. Tryk igen for at gå tilbage til de grønne rammer.
 - **På felterne**: hvert set har sin egen farve og sit eget nummer (B = Basis, R = Rare, U = Unique, samme numre som i menuen). Felter uden farve er ikke med i et af dine valgte sets, eller også kender programmet dem ikke.
 - **Til venstre**: dine sets med de færdige øverst, og derefter dem, der mangler færrest items. Rødt er det, du mangler. "AKTIVT" betyder, at spillet viser en lup på et af itemsene, fordi settet ligger på dit Collection Table nu.
-- **Til højre**: et forslag til, hvor tingene kan ligge, når de er samlet set for set. Hold musen over et item i spillet, så lyser resten af settet op i forslaget.
-- **Rul én gang ned gennem hele safen**, så alt bliver talt med. Programmet husker rækkerne og siger til, hvis der mangler nogle.
+- **Til højre**: en fast plan for hele safen. Den begynder øverst med R1 og går nedad: R1-R10, så U1-U10 og til sidst B1-B14. Hvert item har plads til 3 stakke, før næste set begynder. Tryk **3** eller **4** (eller på knapperne) for at vælge antal stakke. Nederst står, hvilke sets der er plads til.
+  - Hvid ramme: det har du i tasken eller bagagerummet, og her skal det ligge.
+  - Svagt ikon: plads til noget, du mangler.
+  - Grå ramme nederst: ting uden for planen (overskydende stakke, sets der ikke er plads til, og andet).
+- **På safens tomme pladser** ser du et svagt ikon af det, der skal ligge der.
+- Hold musen over et item i spillet, så lyser dets pladser op i planen.
+- **Rul én gang ned gennem hele safen**, så alt bliver talt med. Programmet husker safen, også når du kun har tasken åben. Den huskes, til programmet lukkes.
 
-Programmet flytter ikke noget. Du flytter selv tingene i spillet. Det tæller den åbne beholder og din taske, ikke flere safes på én gang.
+Vil du have plads til flere sets, så fravælg dem, du ikke samler på, i menuen (tast S). Programmet flytter ikke noget. Du flytter selv tingene i spillet.
+Størrelser og stakke ligger i `data/item_sizes.json` (fra MetaForge, hentet 28. december 2026).
 
 ## Ret selv (uden at kode)
 **Musen i videoen:** din mus vises som en hvid pil i videoen, når den er på spilskærmen. Programmet spørger kun Windows, hvor musen står, og rører ikke spillet. Slå det fra med `"show_cursor": false` i config.json.

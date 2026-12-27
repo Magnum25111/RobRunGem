@@ -41,6 +41,8 @@ DEFAULT_CONFIG = {
     "show_cursor": True,       # vis musens plads i spillet som en pil i videoen
     "disabled_sets": [],
     "sort_view": False,        # sortering efter sets (tast G)
+    "sort_stacks": 3,          # plads til saa mange stakke af hvert item i planen (tast 3 / 4)
+    "safe_rows": 28,           # raekker i din safe, indtil programmet selv har set den (Large Safe = 28)
 }
 
 
@@ -151,6 +153,18 @@ def tile_key(img, t):
     return "%dx%d-%s" % (w, h, hashlib.md5(img[y:y + h:2, x:x + w:2].tobytes()).hexdigest())
 
 
+def icons_id():
+    """Kendemaerke for programmets egne ikoner og items. Skifter, naar en opdatering aendrer dem."""
+    h = hashlib.md5()
+    for p in (os.path.join(paths.DATA, "collections.json"), os.path.join(paths.DATA, "custom_icons", "custom_icons.json")):
+        try:
+            with open(p, "rb") as f:
+                h.update(f.read())
+        except OSError:
+            pass
+    return h.hexdigest()
+
+
 def to_rel(hit, t):
     if hit is None:
         return None
@@ -177,15 +191,22 @@ class Recognition(threading.Thread):
         self.vault_open = False
         self.last_vault_frame = None
         self.sort_on = bool(cfg.get("sort_view"))
-        self.inventory = sorting.Inventory()
+        self.sort_stacks = 4 if cfg.get("sort_stacks") == 4 else 3
+        self.sizes = sorting.load_sizes(paths.DATA)
+        self.inventory = sorting.Inventory(int(cfg.get("safe_rows") or 28))
+        self.sort_safe = None      # hvor safen er paa skaermen: (venstre kant, rullet, skala)
         self.sort_state = None     # det sorterings-visningen tegner (skiftes ud paa en gang)
         self.sort_tiles = []       # [(felt, set-id eller None)] for felterne paa skaermen lige nu
         self.sort_key = None
         self.meta = {}             # felt-indhold -> (antal, lup)
         self.last_seen = 0.0
         self.cache = {}
+        self.cache_id = icons_id()
         try:
-            self.cache = {k: v for k, v in json.load(open(CACHE_PATH, encoding="utf-8")).items()
+            data = json.load(open(CACHE_PATH, encoding="utf-8"))
+            if data.pop("_ikoner", None) != self.cache_id:      # nye ikoner i en opdatering: glem gamle svar
+                data = {}
+            self.cache = {k: v for k, v in data.items()
                           if v and not v["slug"].startswith("wiki:") and not v["slug"].startswith("_")}
         except Exception:
             pass
@@ -233,7 +254,7 @@ class Recognition(threading.Thread):
                 pass
             return
         try:
-            paths.write_json(CACHE_PATH, data)
+            paths.write_json(CACHE_PATH, dict(data, _ikoner=self.cache_id))
         except Exception:
             pass
 
@@ -276,17 +297,18 @@ class Recognition(threading.Thread):
             return (hit["slug"] if hit and not hit["slug"].startswith("_") else None,) + m
 
         self.inventory.update(img, tiles, info)
-        key = (self.inventory.version, id(rec), frozenset(rec.enabled_sets))
+        key = (self.inventory.version, id(rec), frozenset(rec.enabled_sets), self.sort_stacks)
         if key != self.sort_key:
-            self.sort_state = self.inventory.state(rec.db, rec.enabled_sets)
+            self.sort_state = self.inventory.state(rec.db, rec.enabled_sets, self.sizes, self.sort_stacks)
             self.sort_key = key
         own = self.sort_state["own"]
         out = []
         for t in tiles:
             got = info(t)
             if got is not None:
-                out.append((t, own.get(got[0])))
+                out.append((t, own.get(got[0]), got[0]))
         self.sort_tiles = out
+        self.sort_safe = self.inventory.view
 
     def analyze(self, img):
         tiles = R.find_tiles(img)
@@ -525,12 +547,19 @@ def main():
     menu_opened = [0.0]
     menu_lbl = font.render("MENU", True, (214, 242, 74))
 
-    def toggle_sort():
-        recog.sort_on = not recog.sort_on
+    def save_setting(key, value):
         redraw[0] = True
         c = paths.read_json(CONFIG_PATH, {}) or {}
-        c["sort_view"] = recog.sort_on
+        c[key] = value
         paths.write_json(CONFIG_PATH, c, indent=2)
+
+    def toggle_sort():
+        recog.sort_on = not recog.sort_on
+        save_setting("sort_view", recog.sort_on)
+
+    def set_stacks(n):
+        recog.sort_stacks = n
+        save_setting("sort_stacks", n)
 
     def open_menu(page):
         if time.time() - menu_opened[0] < 2:       # undgaa to menuer ved dobbeltklik
@@ -562,6 +591,8 @@ def main():
                     show_fps = not show_fps
                 elif ev.key == pygame.K_g:
                     toggle_sort()
+                elif ev.key in (pygame.K_3, pygame.K_4) and recog.sort_on:
+                    set_stacks(3 if ev.key == pygame.K_3 else 4)
                 elif ev.key == pygame.K_s:
                     open_menu("sets")
                 elif ev.key == pygame.K_e:
@@ -580,6 +611,8 @@ def main():
                     toggle_sort()
                 elif LEARN_BTN.collidepoint(ev.pos):
                     set_learn(None if learn[0] else {"until": time.time() + 90})
+                elif recog.sort_on and not learn[0] and sort_view.button_at(ev.pos):
+                    set_stacks(sort_view.button_at(ev.pos))
                 else:
                     on_click(ev.pos[0], ev.pos[1], last_shown[0], last_shown[1])
 
@@ -646,7 +679,8 @@ def main():
             keep = recog.results
             sorting_now = recog.sort_on and recog.sort_state is not None and not learn[0]
             if sorting_now:
-                sort_view.draw(screen, s, recog.rec, recog.sort_state, recog.sort_tiles, cur)
+                sort_view.draw(screen, s, recog.rec, recog.sort_state, recog.sort_tiles, cur,
+                               recog.sort_safe)
             else:
                 for (x, y, w, h) in keep:
                     pygame.draw.rect(screen, green, (int(x * s), int(y * s), int(w * s), int(h * s)), 3)

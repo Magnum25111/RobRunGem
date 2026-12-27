@@ -1,7 +1,8 @@
 """Tegner sorterings-visningen oven på videoen (på din anden skærm, aldrig på spillet).
 
 Venstre side: dine sets, og hvad der mangler. Felterne: farve og nummer pr. set.
-Højre side: forslag til hvor tingene kan ligge, når de er samlet set for set.
+Højre side: en fast plan for safen, set for set, med plads til 3-4 stakke af hvert item.
+På safen selv: svage ikoner på de tomme pladser viser, hvad der skal ligge der.
 """
 import cv2
 import numpy as np
@@ -32,7 +33,8 @@ class SortView:
         self.icons = {}
         self.key = None
         self.left = self.right = None
-        self.cells = []            # [(rektangel, set-id)] i forslaget, til at fremhæve
+        self.cells = []            # [(rektangel, item)] i planen, til at fremhæve
+        self.buttons = []          # [(rektangel på skærmen, antal stakke)]
         self.badge_cache = {}
 
     # ---------------------------------------------------------------- hjælpere
@@ -83,7 +85,7 @@ class SortView:
         self.colors = {sid: sorting.set_color(i) for i, sid in enumerate(order)}
         self.names = {i["slug"]: i["name"] for i in rec.db["items"]}
         self.left = self.build_left(rec, st)
-        self.right = self.build_right(st)
+        self.right = self.build_right(rec, st)
 
     def build_left(self, rec, st):
         px, pg = self.px, self.pg
@@ -97,10 +99,14 @@ class SortView:
         self.text(s, self.f_big, head, ACCENT, (px(14), px(8)), px(552))
         y = 46
         if st["unseen"]:
-            self.text(s, self.f_mid, "Rul ned gennem hele beholderen: %d rækker er ikke talt med" % st["unseen"],
+            self.text(s, self.f_mid, "Rul ned gennem hele safen: %d rækker er ikke talt med" % st["unseen"],
                       WARN, (px(14), px(y)), px(552))
+        elif not st["safe_seen"]:
+            self.text(s, self.f_mid, "Åbn din safe én gang, så kommer den med i tallene", WARN,
+                      (px(14), px(y)), px(552))
         else:
-            self.text(s, self.f_small, "Tæller den åbne beholder og din taske", MUTED, (px(14), px(y + 2)))
+            self.text(s, self.f_small, "Tæller din safe, din taske og bagagerummet, hvis det er åbent", MUTED,
+                      (px(14), px(y + 2)))
         y += 32
         row_h = 84
         fit = (985 - y - 24) // row_h
@@ -134,44 +140,129 @@ class SortView:
         if more > 0:
             self.text(s, self.f_small, "+ %d sæt mere længere nede på listen" % more, MUTED, (px(14), px(958)))
         elif not st["status"]:
-            self.text(s, self.f_mid, "Ingen items fra dine valgte sæt her", MUTED, (px(14), px(y)))
+            self.text(s, self.f_mid, "Du har ingen items fra dine valgte sæt", MUTED, (px(14), px(y)))
         return s
 
-    def build_right(self, st):
+    def ghost(self, rec, slug, w, h, alpha=95):
+        """Svagt ikon, der passer i en plads på w x h pixels."""
+        k = ("ghost", id(rec), slug, w, h, alpha)
+        if k not in self.icons:
+            ic = next((i for it, i, _ in reversed(rec.items) if it["slug"] == slug), None)
+            if ic is not None:
+                f = 0.86 * min(w / ic.shape[1], h / ic.shape[0])
+                ic = cv2.resize(ic, (max(1, int(ic.shape[1] * f)), max(1, int(ic.shape[0] * f))),
+                                interpolation=cv2.INTER_AREA)
+                ic = self.to_surface(ic)
+                ic.set_alpha(alpha)
+            self.icons[k] = ic
+        return self.icons[k]
+
+    def button_at(self, pos):
+        return next((n for rc, n in self.buttons if rc.collidepoint(pos)), None)
+
+    def set_range(self, ids):
+        """[R1, R2, R3, U1] -> "R1-R3, U1" """
+        out = []
+        for b in (self.badges[i] for i in ids):
+            if out and out[-1][1][0] == b[0] and int(out[-1][1][1:]) + 1 == int(b[1:]):
+                out[-1][1] = b
+            else:
+                out.append([b, b])
+        return ", ".join(a if a == b else "%s-%s" % (a, b) for a, b in out)
+
+    def build_right(self, rec, st):
         px, pg = self.px, self.pg
-        self.cells = []
+        plan = st["plan"]
+        self.cells, self.buttons = [], []
         s = pg.Surface((px(320), px(985)), pg.SRCALPHA)
         s.fill(BG + (238,))
-        self.text(s, self.f_mid, "Sådan kan det ligge", ACCENT, (px(14), px(8)))
-        self.text(s, self.f_tiny, "Samlet sæt for sæt. Du flytter selv i spillet.", MUTED, (px(14), px(34)))
-        if not st["layout"]:
-            return s
-        cell = min(48, (985 - 70) // max(1, st["rows"]))
-        x0, y0 = (320 - 6 * cell) // 2, 60
-        for e, r, c in st["layout"]:
-            sid = st["own"].get(e["slug"])
-            col = self.colors[sid] if sid is not None else GREY
-            rc = pg.Rect(px(x0 + c * cell), px(y0 + r * cell), px(e["w"] * cell) - 1, px(e["h"] * cell) - 1)
+        self.text(s, self.f_mid, "Plan for din safe", ACCENT, (px(14), px(8)))
+        for i, n in enumerate((3, 4)):          # knapper: 3 eller 4 stakke
+            rc = pg.Rect(px(212 + i * 50), px(8), px(44), px(26))
+            on = n == plan["stacks"]
+            pg.draw.rect(s, ACCENT if on else CARD, rc, border_radius=px(4))
+            t = self.f_small.render("%d stk" % n, True, (20, 20, 20) if on else FG)
+            s.blit(t, t.get_rect(center=rc.center))
+            self.buttons.append((rc.move(self.W - px(328), px(72)), n))
+        self.text(s, self.f_tiny, "Hvid ramme = har du på dig. Svagt = mangler.",
+                  MUTED, (px(14), px(38)), px(300))
+        top, foot = 58, 46
+        cell = min(48, (985 - top - foot) // max(1, plan["rows"]))
+        x0 = (320 - 6 * cell) // 2
+
+        def rect(r, c, w, h):
+            return pg.Rect(px(x0 + c * cell), px(top + r * cell), px(w * cell) - 1, px(h * cell) - 1)
+
+        def thumb(e, rc):
             th = cv2.resize(e["thumb"], (rc.w, rc.h), interpolation=cv2.INTER_AREA)
-            rgb = np.ascontiguousarray(th[:, :, ::-1])
-            s.blit(pg.image.frombuffer(rgb.tobytes(), (rc.w, rc.h), "RGB"), rc)
-            pg.draw.rect(s, col, rc, max(2, px(2)))
-            if sid is not None:
-                s.blit(self.badge(self.badges[sid], col, self.f_tiny), rc.topleft)
-            self.cells.append((rc, sid))
+            s.blit(pg.image.frombuffer(np.ascontiguousarray(th[:, :, ::-1]).tobytes(), (rc.w, rc.h), "RGB"), rc)
+
+        labelled = set()
+        for p in plan["slots"]:
+            rc, col, e = rect(p["r"], p["c"], p["w"], p["h"]), self.colors[p["sid"]], p["entry"]
+            if e:
+                thumb(e, rc)
+                pg.draw.rect(s, (255, 255, 255) if e["src"] == "bag" else col, rc, max(2, px(2)))
+            else:
+                pg.draw.rect(s, (33, 36, 42), rc)
+                ic = self.ghost(rec, p["slug"], rc.w, rc.h)
+                if ic is not None:
+                    s.blit(ic, ic.get_rect(center=rc.center))
+                pg.draw.rect(s, tuple(int(v * 0.6) for v in col), rc, 1)
+            if (p["sid"], p["slug"]) not in labelled:       # nummeret på den første stak af hvert item
+                labelled.add((p["sid"], p["slug"]))
+                s.blit(self.badge(self.badges[p["sid"]], col, self.f_tiny), rc.topleft)
+            self.cells.append((rc, p["slug"]))
+        for e, r, c in plan["extra"]:
+            rc = rect(r, c, e["w"], e["h"])
+            thumb(e, rc)
+            pg.draw.rect(s, (255, 255, 255) if e["src"] == "bag" else GREY, rc, max(2, px(2)))
+            self.cells.append((rc, e["slug"]))
+        y = top + plan["rows"] * cell + 4
+        if plan["fits"]:
+            self.text(s, self.f_tiny, "Plads til: " + self.set_range(plan["fits"]), FG, (px(14), px(y)), px(300))
+        if plan["not_fits"]:
+            self.text(s, self.f_tiny, "Ikke plads til: " + self.set_range(plan["not_fits"]), WARN,
+                      (px(14), px(y + 14)), px(300))
+        if plan["no_room"]:
+            self.text(s, self.f_tiny, "%d felter kan ikke være i safen" % plan["no_room"], RED,
+                      (px(14), px(y + 28)), px(300))
         return s
 
+    def draw_on_safe(self, screen, s, rec, plan, tiles, safe):
+        """Svage ikoner på safens tomme pladser: her skal tingene ligge."""
+        x_left, off, sc = safe
+        p = sorting.PITCH * sc
+        for q in plan["slots"]:
+            x, y = x_left + q["c"] * p, sorting.VIEW_TOP * sc + q["r"] * p - off
+            w, h = q["w"] * p - 8 * sc, q["h"] * p - 2 * sc
+            if y < (sorting.VIEW_TOP - 4) * sc or y + h > (sorting.VIEW_BOTTOM + 2) * sc:
+                continue
+            if any(t[0] < x + w - 4 and x + 4 < t[0] + t[2] and t[1] < y + h - 4 and y + 4 < t[1] + t[3]
+                   for t, _, _ in tiles):
+                continue                    # der ligger noget
+            rc = self.pg.Rect(int(x * s), int(y * s), int(w * s), int(h * s))
+            col = self.colors[q["sid"]]
+            ic = self.ghost(rec, q["slug"], rc.w, rc.h, 80)
+            if ic is not None:
+                screen.blit(ic, ic.get_rect(center=rc.center))
+            self.pg.draw.rect(screen, tuple(int(v * 0.55) for v in col), rc, 1)
+            b = self.badge(self.badges[q["sid"]], col, self.f_tiny)
+            screen.blit(b, (rc.x, rc.bottom - b.get_height()))
+
     # ---------------------------------------------------------------- hvert billede
-    def draw(self, screen, s, rec, st, tiles, cursor):
+    def draw(self, screen, s, rec, st, tiles, cursor, safe=None):
         """s = videoens skala. cursor = musens plads i spillet (eller None)."""
         pg, px = self.pg, self.px
         if self.key is not st:
             self.build(rec, st)
             self.key = st
+        if safe:
+            self.draw_on_safe(screen, s, rec, st["plan"], tiles, safe)
         hover = None
-        for (x, y, w, h), sid in tiles:
+        for (x, y, w, h), sid, slug in tiles:
             if cursor and x <= cursor[0] < x + w and y <= cursor[1] < y + h:
-                hover = sid
+                hover = slug
             if sid is None or sid not in self.colors:
                 continue
             col = self.colors[sid]
@@ -181,7 +272,7 @@ class SortView:
         screen.blit(self.left, (px(8), px(72)))
         rx, ry = self.W - px(328), px(72)
         screen.blit(self.right, (rx, ry))
-        if hover is not None:          # musen står på et item i spillet: vis hvor resten af sættet skal ligge
-            for rc, sid in self.cells:
-                if sid == hover:
+        if hover is not None:          # musen står på et item i spillet: vis hvor det skal ligge
+            for rc, slug in self.cells:
+                if slug == hover:
                     pg.draw.rect(screen, (255, 255, 255), rc.move(rx, ry).inflate(4, 4), 3)

@@ -4,6 +4,8 @@ Læser KUN billedet af felterne (som resten af programmet). Flytter ingenting i 
 du flytter selv, programmet viser bare hvor tingene hører til.
 """
 import colorsys
+import json
+import os
 import time
 
 import cv2
@@ -151,46 +153,163 @@ def set_status(db, counts, enabled=None, active_slugs=()):
     return out
 
 
-def assign(status):
-    """Hvilket set hører hvert item til? Items i flere sets følger det set, der står øverst."""
-    own = {}
-    for s in status:
-        for r in s["rows"]:
-            if r["have"]:
-                own.setdefault(r["slug"], s["id"])
-    return own
+def load_sizes(data_dir):
+    """Hvor meget hvert item fylder: slug -> (bredde, højde, største stak). Fra MetaForges database."""
+    try:
+        with open(os.path.join(data_dir, "item_sizes.json"), encoding="utf-8") as f:
+            return {k: tuple(v) for k, v in json.load(f).items()}
+    except Exception:
+        return {}
 
 
-def plan_layout(entries, own, status, cols=COLS):
-    """Foreslår en plads til alle felter: sets samlet, i samme rækkefølge som listen, resten nederst.
-    entries: [{"slug", "w", "h", ...}] i celler. Returnerer [(entry, række, kolonne)] og antal rækker."""
-    order = {s["id"]: i for i, s in enumerate(status)}
-    groups = {}
-    for e in entries:
-        groups.setdefault(order.get(own.get(e["slug"]), len(order)), []).append(e)
-    used, out = set(), []
+# ---------------------------------------------------------------- fast plan for safen
+PLAN_ORDER = {"R": 0, "U": 1, "B": 2}      # R1, R2 ... R10, så U1 ... og til sidst B1 ...
 
-    def free(r, c, e):
-        return c + e["w"] <= cols and all((r + i, c + j) not in used for i in range(e["h"]) for j in range(e["w"]))
 
-    start = 0
-    for g in sorted(groups):
-        # høje og brede ting først i hver gruppe, ens items ved siden af hinanden
-        for e in sorted(groups[g], key=lambda e: (-e["h"], -e["w"], e["slug"] or "", -e.get("n", 1))):
-            if e["w"] > cols:
-                continue
-            r = start
-            while True:
-                c = next((c for c in range(cols) if free(r, c, e)), None)
-                if c is not None:
-                    break
-                r += 1
-            used.update((r + i, c + j) for i in range(e["h"]) for j in range(e["w"]))
+def plan_order(db, enabled=None):
+    """Sets i den rækkefølge, de ligger i safen, oppefra og ned."""
+    badges = set_badges(db)
+    sets = [s for s in db["sets"] if s["items"] and (enabled is None or s["id"] in enabled)]
+    return sorted(sets, key=lambda s: (PLAN_ORDER[badges[s["id"]][0]], s["id"]))
+
+
+class _Grid:
+    def __init__(self, cols=COLS):
+        self.used, self.cols = set(), cols
+
+    def free(self, r, c, w, h):
+        return c + w <= self.cols and all((r + i, c + j) not in self.used for i in range(h) for j in range(w))
+
+    def take(self, r, c, w, h):
+        self.used.update((r + i, c + j) for i in range(h) for j in range(w))
+
+    def first(self, w, h, start=0):
+        """Første ledige plads fra en bestemt række og ned."""
+        r = start
+        while True:
+            for c in range(self.cols - w + 1):
+                if self.free(r, c, w, h):
+                    return r, c
+            r += 1
+
+    def first_open_row(self, r=0):
+        while all((r, c) in self.used for c in range(self.cols)):
+            r += 1
+        return r
+
+    def rows(self):
+        return max((r for r, _ in self.used), default=-1) + 1
+
+
+def _place_block(g, w, h, n, start):
+    """Lægger n stakke af samme item ved siden af hinanden (den form, der ender højest oppe)."""
+    best = None
+    for across in range(1, n + 1):
+        if n % across or across * w > g.cols:
+            continue
+        down = n // across
+        r, c = g.first(across * w, down * h, start)
+        key = (r + down * h, r, c, -across)
+        if best is None or key < best[0]:
+            best = (key, r, c, across, down)
+    # samlet blok, medmindre stakkene hver for sig kan ligge mindst en række højere oppe
+    trial, spots = _Grid(g.cols), []
+    trial.used = set(g.used)
+    for _ in range(n):
+        r, c = trial.first(w, h, start)
+        trial.take(r, c, w, h)
+        spots.append((r, c))
+    if best and best[0][0] <= max(r + h for r, _ in spots):
+        _, r, c, across, down = best
+        spots = [(r + i * h, c + j * w) for i in range(down) for j in range(across)]
+    for r, c in spots:
+        g.take(r, c, w, h)
+    return spots
+
+
+def make_plan(db, sizes, enabled, safe, coming, rows_total, stacks=3):
+    """Fast plan for safen: hvert item i et set får plads til `stacks` stakke, før næste set begynder.
+
+    safe:   felter, der ligger i safen nu.  coming: felter i tasken/bilen, som skal derover.
+    Alt, der ikke hører til i planen, får plads nederst. Et set kommer kun med, hvis der er plads til hele
+    settet, og rækkefølgen brydes ikke. Pladserne til et set afhænger ikke af, hvad du har."""
+    here = [dict(e, src="safe") for e in safe] + [dict(e, src="bag") for e in coming]
+    seen = {e["slug"]: (e["w"], e["h"]) for e in here if e["slug"]}      # målt i spillet vinder over databasen
+
+    def size(slug):
+        return seen.get(slug) or tuple(sizes.get(slug, (1, 1))[:2])
+
+    order = plan_order(db, enabled)
+    known = {e["slug"] for s in order for e in s["items"]}
+
+    def leftovers(have):
+        """Stakke, der ikke er plads til i de valgte sets, og ting uden for sets."""
+        room, out = dict(have), []
+        for e in sorted(here, key=lambda e: (e["src"] != "safe", -e["n"])):
+            if e["slug"] and room.get(e["slug"], 0) > 0:
+                room[e["slug"]] -= 1
+            elif e["src"] == "safe" or e["slug"] in known:      # værktøj m.m. i tasken skal ikke i safen
+                out.append(e)
+        return sorted(out, key=lambda e: (e["slug"] not in known, -e["h"], -e["w"], e["slug"] or ""))
+
+    def put_rest(g, rest):
+        g2 = _Grid(g.cols)
+        g2.used = set(g.used)
+        out = []
+        for e in rest:
+            r, c = g2.first(min(e["w"], g.cols), e["h"], g.first_open_row())
+            g2.take(r, c, e["w"], e["h"])
             out.append((e, r, c))
-        # næste gruppe må fylde hullerne fra denne gruppes første ledige celle
-        while all((start, c) in used for c in range(cols)):
-            start += 1
-    return out, max((r + e["h"] for e, r, _ in out), default=0)
+        return out, g2.rows()
+
+    grid, slots, have, fits = _Grid(), [], {}, []
+    rest, _ = put_rest(grid, leftovers(have))
+    for s in order:
+        g = _Grid()
+        g.used = set(grid.used)
+        start, new, h2 = g.first_open_row(), [], dict(have)
+        for e in sorted(s["items"], key=lambda e: (-size(e["slug"])[1], -size(e["slug"])[0])):
+            w, h = size(e["slug"])
+            for r, c in _place_block(g, w, h, stacks, start):
+                new.append({"slug": e["slug"], "sid": s["id"], "r": r, "c": c, "w": w, "h": h, "entry": None})
+            h2[e["slug"]] = h2.get(e["slug"], 0) + stacks
+        r2, rows = put_rest(g, leftovers(h2))
+        if max(rows, g.rows()) > rows_total:
+            break
+        grid, have, rest = g, h2, r2
+        slots += new
+        fits.append(s["id"])
+
+    # læg det, du har, på pladserne: det der allerede ligger rigtigt først, så safen, så tasken
+    by = {}
+    for p in slots:
+        by.setdefault(p["slug"], []).append(p)
+    todo = sorted((e for e in here if e["slug"] in by), key=lambda e: (e["src"] != "safe", -e["n"]))
+    extra_ids = {id(e) for e, _, _ in rest}
+    todo = [e for e in todo if id(e) not in extra_ids]
+    for e in list(todo):
+        p = next((p for p in by[e["slug"]] if e["src"] == "safe" and p["entry"] is None and
+                  (p["r"], p["c"]) == (e["row"], e["col"])), None)
+        if p:
+            p["entry"] = e
+            todo.remove(e)
+    for e in todo:
+        p = next((p for p in by[e["slug"]] if p["entry"] is None), None)
+        if p:
+            p["entry"] = e
+    return {"slots": slots, "extra": [(e, r, c) for e, r, c in rest if r + e["h"] <= rows_total],
+            "no_room": sum(1 for e, r, _ in rest if r + e["h"] > rows_total),
+            "fits": fits, "not_fits": [s["id"] for s in order if s["id"] not in fits], "rows": rows_total,
+            "stacks": stacks}
+
+
+def owners(db, enabled=None):
+    """Hvilket set hører hvert item til? Items i flere sets følger det set, der ligger øverst i planen."""
+    own = {}
+    for s in plan_order(db, enabled):
+        for e in s["items"]:
+            own.setdefault(e["slug"], s["id"])
+    return own
 
 
 # ---------------------------------------------------------------- hele beholderen, også når man ruller
@@ -235,18 +354,26 @@ class Container:
     """Husker felterne i én beholder, mens du ruller. Rullebjælken fortæller, hvor langt nede du er."""
 
     def __init__(self):
+        self.off = 0.0           # hvor langt der er rullet ned, i pixels på skærmen
         self.cells = {}          # (række, kolonne) -> {"slug","n","mark","w","h","sig","seen"}
         self.rows_total = None
+        self.bar = None
+        self.seen_rows = set()   # rækker, du har haft på skærmen
 
     def place(self, tiles, img, x_left, sc):
         """Række og kolonne for hvert felt på skærmen. Række 0 er øverst i beholderen."""
         bar = find_scrollbar(img, x_left, sc)
-        off, self.rows_total = 0.0, None
+        off, self.rows_total, self.bar = 0.0, None, bar
         if bar:
             ratio = VIEW_H * sc / bar[1]                     # indhold / synlig del
             off = max(0.0, bar[0] - (VIEW_TOP + 3) * sc) * ratio
             self.rows_total = int(round(VIEW_H * ratio / PITCH))
+        self.off = off
         p = PITCH * sc
+        top = int(round(off / p))
+        self.seen_rows.update(range(top, top + VIEW_H // PITCH))
+        if bar and bar[0] + bar[1] > (VIEW_BOTTOM - 8) * sc:      # helt i bund
+            self.seen_rows.update(range(top, self.rows_total))
         return [(t, int(round((t[1] + off - VIEW_TOP * sc) / p)), int(round((t[0] - x_left) / p))) for t in tiles]
 
     def agreement(self, placed, sigs):
@@ -270,22 +397,33 @@ def thumbnail(img, tile, w, h, cell=40):
     return cv2.resize(img[y:y + th, x:x + tw], (w * cell, h * cell), interpolation=cv2.INTER_AREA)
 
 
-class Inventory:
-    """Samlet optælling af den åbne beholder og tasken."""
+def has_tabs(img, sc):
+    """Bagagerum har faner (TRUNK / CARGO) med en limegrøn knap, hvor en safe har sin første række."""
+    y, x = int(208 * sc), int(620 * sc)
+    reg = img[y:y + int(24 * sc), x:x + int(440 * sc)].astype(np.int16)
+    lime = (reg[:, :, 1] > 220) & (reg[:, :, 2] > 160) & (reg[:, :, 0] < 110)
+    return float(lime.mean()) > 0.08
 
-    def __init__(self):
-        self.main = None         # beholderen (safe, storage, bagagerum)
-        self.bag = None
-        self.closed = True
+
+class Inventory:
+    """Samlet optælling: safen (huskes, også når den er lukket), en anden åben beholder og tasken."""
+
+    def __init__(self, default_rows=28):
+        self.default_rows = default_rows     # så mange rækker har en Large Safe
+        self.reset()
         self.version = 0
         self._snap = None
 
-    def close(self):
-        self.closed = True
-
     def reset(self):
-        self.main = self.bag = None
-        self.closed = True
+        self.safe = None
+        self.other = None        # bagagerum eller anden beholder
+        self.bag = None
+        self.view = None         # hvor safen er på skærmen lige nu: (venstre kant, rullet, skala)
+        self.fresh = True        # beholderen er lige blevet åbnet
+
+    def close(self):
+        self.fresh = True
+        self.view = None
 
     def update(self, img, tiles, info, now=None):
         """info(tile) -> (slug eller None, antal, lup), eller None mens feltet stadig genkendes."""
@@ -296,32 +434,66 @@ class Inventory:
         panels = sorted(split_panels(tiles, sc), key=lambda q: q[0][0])
         left = [q for q in panels if q[0][0] < 1100 * sc]
         right = [q for q in panels if q[0][0] >= 1100 * sc]
-        # beholderen skal have den samme venstre kant hver gang (614 ved 1080p)
         main = max(left, key=len) if left else None
-        if not is_table(img, main):         # Collection Table er ikke en beholder: behold det, vi husker
-            self.main = self._panel(self.main, main, 614 * sc, img, sc, info, now)
-        self.bag = self._panel(self.bag, max(right, key=len) if right else None, 1119 * sc, img, sc, info, now)
-        self.closed = False
+        self.view = None
+        if main is None:
+            self.other = None
+            self._emptied(img, sc)
+        elif not is_table(img, main):       # Collection Table er ikke en beholder
+            x_left = self._x_left(main, 614 * sc, sc)
+            scrolls = find_scrollbar(img, x_left, sc) is not None
+            if scrolls or (not has_tabs(img, sc) and not (self.safe and self.safe.rows_total)):
+                self.safe = self._panel(self.safe, main, x_left, img, sc, info, now)
+                self.other = None
+                self.view = (x_left, self.safe.off, sc)
+            else:
+                self.other = self._panel(self.other, main, x_left, img, sc, info, now)
+        if right:
+            q = max(right, key=len)
+            self.bag = self._panel(self.bag, q, self._x_left(q, 1119 * sc, sc), img, sc, info, now)
+        else:
+            self.bag = None
+        if main is not None:
+            self.fresh = False
         snap = self._snapshot()
         if snap != self._snap:
             self._snap = snap
             self.version += 1
 
-    def _panel(self, cont, tiles, x_std, img, sc, info, now):
-        if not tiles:
-            # tom beholder: glem den først, når den har været tom lidt (ikke bare et enkelt billede)
-            if cont and cont.cells and now - max(e["seen"] for e in cont.cells.values()) > 1.0:
-                return None
-            return cont
+    @staticmethod
+    def _x_left(tiles, x_std, sc):
+        """Panelets venstre kant. Den er samme sted hver gang, også når første kolonne er tom."""
+        p, x0 = PITCH * sc, min(t[0] for t in tiles)
+        n = round((x0 - x_std) / p)
+        return x0 - n * p if abs(x0 - x_std - n * p) < 9 * sc else x0
+
+    def _emptied(self, img, sc):
+        """Ingen felter til venstre, men safens rullebjælke er der: den synlige del er blevet tom."""
+        c = self.safe
+        if not c or not c.bar:
+            return
+        bar = find_scrollbar(img, 614 * sc, sc)
+        if bar and abs(bar[1] - c.bar[1]) <= 4 * sc:
+            c.place([], img, 614 * sc, sc)
+            self.view = (614 * sc, c.off, sc)
+            self._prune(c, sc, time.time() + 9)
+
+    @staticmethod
+    def _prune(cont, sc, now):
+        """Felter, der burde være synlige, men ikke har været der i 1 s, er flyttet."""
         p = PITCH * sc
-        x0 = min(t[0] for t in tiles)
-        x_left = x0 - round((x0 - x_std) / p) * p if abs((x0 - x_std) / p - round((x0 - x_std) / p)) * p < 9 * sc else x0
+        lo = int(np.ceil((cont.off - 6 * sc) / p))
+        hi = int(np.floor((cont.off + (VIEW_H + 6) * sc) / p))
+        for k in [k for k, e in cont.cells.items() if lo <= k[0] and k[0] + e["h"] <= hi and now - e["seen"] > 1.0]:
+            del cont.cells[k]
+
+    def _panel(self, cont, tiles, x_left, img, sc, info, now):
         sigs = [signature(img, t) for t in tiles]
         cont = cont or Container()
         placed = cont.place(tiles, img, x_left, sc)
-        if self.closed and cont.cells:      # lige åbnet: er det den samme beholder som sidst?
+        if self.fresh and cont.cells:       # lige åbnet: er det den samme beholder som sidst?
             a = cont.agreement(placed, sigs)
-            if a is None or a < 0.6:
+            if a is not None and a < 0.6:
                 cont = Container()
                 placed = cont.place(tiles, img, x_left, sc)
         for (t, r, c), sig in zip(placed, sigs):
@@ -337,42 +509,47 @@ class Inventory:
                 del cont.cells[k]
             cont.cells[(r, c)] = {"slug": slug, "n": n, "mark": mark, "w": w, "h": h, "sig": sig, "seen": now,
                                   "thumb": thumbnail(img, t, w, h)}
-        # felter der skulle være synlige, men ikke har været der i 1 s, er flyttet
-        rows = [(r, r + max(1, round((t[3] / sc + 2) / PITCH))) for t, r, _ in placed]
-        lo, hi = min(r for r, _ in rows), max(b for _, b in rows)
-        for k in [k for k, e in cont.cells.items() if lo <= k[0] and k[0] + e["h"] <= hi and now - e["seen"] > 1.0]:
-            del cont.cells[k]
+        self._prune(cont, sc, now)
         return cont
 
     def _snapshot(self):
         return tuple(tuple(sorted((k, e["slug"] or "", e["n"], e["mark"], e["w"], e["h"])
-                                  for k, e in c.cells.items())) if c else () for c in (self.main, self.bag))
+                                  for k, e in c.cells.items())) + (c.rows_total, len(c.seen_rows)) if c else ()
+                     for c in (self.safe, self.other, self.bag))
 
-    def entries(self, which="main"):
-        c = self.main if which == "main" else self.bag
-        return [dict(e, row=k[0], col=k[1]) for k, e in sorted(c.cells.items())] if c else []
+    @staticmethod
+    def entries(cont):
+        return [dict(e, row=k[0], col=k[1]) for k, e in sorted(cont.cells.items())] if cont else []
+
+    def everything(self):
+        return self.entries(self.safe) + self.entries(self.other) + self.entries(self.bag)
 
     def counts(self):
         out = {}
-        for e in self.entries("main") + self.entries("bag"):
+        for e in self.everything():
             if e["slug"]:
                 out[e["slug"]] = out.get(e["slug"], 0) + e["n"]
         return out
 
     def active_slugs(self):
-        return {e["slug"] for e in self.entries("main") + self.entries("bag") if e["mark"] and e["slug"]}
+        return {e["slug"] for e in self.everything() if e["mark"] and e["slug"]}
 
     def unseen_rows(self):
-        """Antal rækker i beholderen, du ikke har rullet forbi endnu."""
-        c = self.main
-        if not c or not c.rows_total or not c.cells:
-            return 0
-        return max(0, c.rows_total - max(k[0] + e["h"] for k, e in c.cells.items()))
+        """Antal rækker i safen, du ikke har rullet forbi endnu."""
+        c = self.safe
+        return len(set(range(c.rows_total)) - c.seen_rows) if c and c.rows_total else 0
 
-    def state(self, db, enabled=None):
+    def rows(self):
+        """Hvor mange rækker safen har. Før den har været åbnet: som en Large Safe."""
+        if not self.safe:
+            return self.default_rows
+        return self.safe.rows_total or 9
+
+    def state(self, db, enabled=None, sizes=None, stacks=3):
         """Alt det, sorterings-visningen tegner. Laves kun, når noget har ændret sig."""
         status = set_status(db, self.counts(), enabled, self.active_slugs())
-        own = assign(status)
-        layout, rows = plan_layout(self.entries("main"), own, status)
-        return {"status": status, "own": own, "layout": layout, "rows": rows, "unseen": self.unseen_rows(),
+        plan = make_plan(db, sizes or {}, enabled, self.entries(self.safe),
+                         self.entries(self.other) + self.entries(self.bag), self.rows(), stacks)
+        return {"status": status, "own": owners(db, enabled), "plan": plan, "unseen": self.unseen_rows(),
+                "safe_seen": self.safe is not None,
                 "ready": sum(s["full"] for s in status), "value": sum(s["full"] * s["value"] for s in status)}
