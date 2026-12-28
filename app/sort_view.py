@@ -17,6 +17,8 @@ ACCENT = (214, 242, 74)
 RED = (240, 110, 110)
 WARN = (242, 200, 60)
 GREY = (120, 124, 130)
+KIND_NAME = {"R": "Lilla", "U": "Guld", "B": "Grøn"}
+KIND_COLOR = {"R": (150, 84, 172), "U": (196, 164, 40), "B": (66, 140, 56)}
 
 
 def money(v):
@@ -99,13 +101,13 @@ class SortView:
         self.text(s, self.f_big, head, ACCENT, (px(14), px(8)), px(552))
         y = 46
         if st["unseen"]:
-            self.text(s, self.f_mid, "Rul ned gennem hele safen: %d rækker er ikke talt med" % st["unseen"],
+            self.text(s, self.f_mid, "Rul gennem hele safen: %d rækker er ikke talt med" % st["unseen"],
                       WARN, (px(14), px(y)), px(552))
         elif not st["safe_seen"]:
-            self.text(s, self.f_mid, "Åbn din safe én gang, så kommer den med i tallene", WARN,
+            self.text(s, self.f_mid, "Åbn din %s safe én gang, så kommer den med" % KIND_NAME[st["kind"]].lower(), WARN,
                       (px(14), px(y)), px(552))
         else:
-            self.text(s, self.f_small, "Tæller din safe, din taske og bagagerummet, hvis det er åbent", MUTED,
+            self.text(s, self.f_small, "Tæller dine safes, din taske og bagagerummet, hvis det er åbent", MUTED,
                       (px(14), px(y + 2)))
         y += 32
         row_h = 84
@@ -176,17 +178,26 @@ class SortView:
         self.cells, self.buttons = [], []
         s = pg.Surface((px(320), px(985)), pg.SRCALPHA)
         s.fill(BG + (238,))
-        self.text(s, self.f_mid, "Plan for din safe", ACCENT, (px(14), px(8)))
-        for i, n in enumerate((3, 4)):          # knapper: 3 eller 4 stakke
-            rc = pg.Rect(px(212 + i * 50), px(8), px(44), px(26))
+        # faner: lilla, guld og grøn safe. Tallet er det, du har på dig til den safe
+        for i, k in enumerate(sorting.KINDS):
+            rc = pg.Rect(px(8 + i * 102), px(8), px(98), px(30))
+            on = k == st["kind"]
+            pg.draw.rect(s, KIND_COLOR[k] if on else CARD, rc, border_radius=px(4))
+            pg.draw.rect(s, KIND_COLOR[k], rc, max(1, px(2)), border_radius=px(4))
+            n = st["on_you"][k]
+            t = self.f_mid.render(KIND_NAME[k] + (" +%d" % n if n else ""), True, FG)
+            s.blit(t, t.get_rect(center=rc.center))
+            self.buttons.append((rc.move(self.W - px(328), px(72)), k))
+        for i, n in enumerate((3, 4)):          # 3 eller 4 stakke
+            rc = pg.Rect(px(212 + i * 50), px(44), px(44), px(24))
             on = n == plan["stacks"]
             pg.draw.rect(s, ACCENT if on else CARD, rc, border_radius=px(4))
             t = self.f_small.render("%d stk" % n, True, (20, 20, 20) if on else FG)
             s.blit(t, t.get_rect(center=rc.center))
             self.buttons.append((rc.move(self.W - px(328), px(72)), n))
-        self.text(s, self.f_tiny, "Hvid ramme = har du på dig. Svagt = mangler.",
-                  MUTED, (px(14), px(38)), px(300))
-        top, foot = 58, 46
+        self.text(s, self.f_tiny, "Hvid ramme = skal flyttes", MUTED, (px(14), px(42)), px(190))
+        self.text(s, self.f_tiny, "herover. Svagt = mangler.", MUTED, (px(14), px(56)), px(190))
+        top, foot = 78, 46
         cell = min(48, (985 - top - foot) // max(1, plan["rows"]))
         x0 = (320 - 6 * cell) // 2
 
@@ -225,40 +236,32 @@ class SortView:
             self.text(s, self.f_tiny, "Ikke plads til: " + self.set_range(plan["not_fits"]), WARN,
                       (px(14), px(y + 14)), px(300))
         if plan["no_room"]:
-            self.text(s, self.f_tiny, "%d felter kan ikke være i safen" % plan["no_room"], RED,
+            self.text(s, self.f_tiny, "%d stakke er i overskud (ikke plads)" % plan["no_room"], RED,
                       (px(14), px(y + 28)), px(300))
         return s
 
-    def draw_on_safe(self, screen, s, rec, plan, tiles, safe):
+    def draw_on_safe(self, screen, s, rec, empty):
         """Svage ikoner på safens tomme pladser: her skal tingene ligge."""
-        x_left, off, sc = safe
-        p = sorting.PITCH * sc
-        for q in plan["slots"]:
-            x, y = x_left + q["c"] * p, sorting.VIEW_TOP * sc + q["r"] * p - off
-            w, h = q["w"] * p - 8 * sc, q["h"] * p - 2 * sc
-            if y < (sorting.VIEW_TOP - 4) * sc or y + h > (sorting.VIEW_BOTTOM + 2) * sc:
+        for (x, y, w, h), slug, sid in empty:
+            if sid not in self.colors:
                 continue
-            if any(t[0] < x + w - 4 and x + 4 < t[0] + t[2] and t[1] < y + h - 4 and y + 4 < t[1] + t[3]
-                   for t, _, _ in tiles):
-                continue                    # der ligger noget
             rc = self.pg.Rect(int(x * s), int(y * s), int(w * s), int(h * s))
-            col = self.colors[q["sid"]]
-            ic = self.ghost(rec, q["slug"], rc.w, rc.h, 80)
+            col = self.colors[sid]
+            ic = self.ghost(rec, slug, rc.w, rc.h, 80)
             if ic is not None:
                 screen.blit(ic, ic.get_rect(center=rc.center))
             self.pg.draw.rect(screen, tuple(int(v * 0.55) for v in col), rc, 1)
-            b = self.badge(self.badges[q["sid"]], col, self.f_tiny)
+            b = self.badge(self.badges[sid], col, self.f_tiny)
             screen.blit(b, (rc.x, rc.bottom - b.get_height()))
 
     # ---------------------------------------------------------------- hvert billede
-    def draw(self, screen, s, rec, st, tiles, cursor, safe=None):
+    def draw(self, screen, s, rec, st, tiles, cursor, empty=()):
         """s = videoens skala. cursor = musens plads i spillet (eller None)."""
         pg, px = self.pg, self.px
         if self.key is not st:
             self.build(rec, st)
             self.key = st
-        if safe:
-            self.draw_on_safe(screen, s, rec, st["plan"], tiles, safe)
+        self.draw_on_safe(screen, s, rec, empty)
         hover = None
         for (x, y, w, h), sid, slug in tiles:
             if cursor and x <= cursor[0] < x + w and y <= cursor[1] < y + h:

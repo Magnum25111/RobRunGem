@@ -16,6 +16,7 @@ import subprocess
 import sys
 import threading
 import time
+import traceback
 from concurrent.futures import ThreadPoolExecutor
 
 import cv2
@@ -30,6 +31,7 @@ import sorting  # noqa: E402
 import paths  # noqa: E402
 CONFIG_PATH = paths.CONFIG_PATH
 CACHE_PATH = paths.CACHE_PATH
+ERROR_PATH = os.path.join(paths.USERDIR or HERE, "fejl.txt")
 KLIK_DIR = os.path.join(paths.USER, "_klik")
 WATCH = [R.USER_DB, R.USER_ICONS_JSON, R.SHARED_DB, R.SHARED_ICONS_JSON]   # aendres de, genindlaeses genkendelsen
 DEFAULT_CONFIG = {
@@ -190,15 +192,19 @@ class Recognition(threading.Thread):
         self.results = []          # seneste resultat (bruges af videoen)
         self.vault_open = False
         self.last_vault_frame = None
+        self.error = None          # seneste fejl (skrives ogsaa i fejl.txt)
         self.sort_on = bool(cfg.get("sort_view"))
         self.sort_stacks = 4 if cfg.get("sort_stacks") == 4 else 3
         self.sizes = sorting.load_sizes(paths.DATA)
         self.inventory = sorting.Inventory(int(cfg.get("safe_rows") or 28))
-        self.sort_safe = None      # hvor safen er paa skaermen: (venstre kant, rullet, skala)
+        self.sort_kind = None      # "R", "U", "B" eller None = den safe, der er aaben
+        self.sort_empty = []       # tomme pladser i safen: [(felt, item, set-id)]
         self.sort_state = None     # det sorterings-visningen tegner (skiftes ud paa en gang)
         self.sort_tiles = []       # [(felt, set-id eller None)] for felterne paa skaermen lige nu
         self.sort_key = None
         self.meta = {}             # felt-indhold -> (antal, lup)
+        self.known = {}            # feltstoerrelse -> [(lille billede, svar)] til felter der ligner hinanden
+        self.wanted = set()        # felter der er paa skaermen lige nu (gamle opgaver springes over)
         self.last_seen = 0.0
         self.cache = {}
         self.cache_id = icons_id()
@@ -215,7 +221,20 @@ class Recognition(threading.Thread):
         self.lock = threading.Lock()
         self.pool = ThreadPoolExecutor(max_workers=max(2, (os.cpu_count() or 4) // 2))
 
+    def similar(self, img, t):
+        """Svar fra et felt, der ser ens ud (kun stak-tallet eller et par pixels er anderledes), ellers "missing"."""
+        lst = self.known.get(self.rec.tile_class(t[2], t[3], img.shape[0] / 1080.0))
+        if not lst:
+            return "missing"
+        d = np.abs(np.stack([s for s, _ in lst]) - sorting.look(img, t)).mean(axis=(1, 2, 3))
+        i = int(d.argmin())
+        return lst[i][1] if d[i] < 2.0 else "missing"
+
     def _recognize(self, img, t, key):
+        if key not in self.wanted:       # rullet vaek, inden det blev dets tur
+            with self.lock:
+                self.pending.discard(key)
+            return
         try:
             rec = self.rec
             hit = rec.recognize_tile(img, t)
@@ -226,8 +245,22 @@ class Recognition(threading.Thread):
                 self.pending.discard(key)
                 return
             self.cache[key] = to_rel(hit, t)
+            lst = self.known.setdefault(rec.tile_class(t[2], t[3], img.shape[0] / 1080.0), [])
+            lst.append((sorting.look(img, t), self.cache[key]))
+            del lst[:-150]
             self.pending.discard(key)
             self.dirty = True
+
+    def log_error(self):
+        txt = traceback.format_exc()
+        if txt == self.error:
+            return
+        self.error = txt
+        try:
+            with open(ERROR_PATH, "w", encoding="utf-8") as f:
+                f.write("version %s  %s\n%s" % (paths.version(), time.strftime("%Y-%m-%d %H:%M:%S"), txt))
+        except OSError:
+            pass
 
     def reset(self, rec):
         """Ny genkender (efter rettelser): glem alt der er husket."""
@@ -239,6 +272,7 @@ class Recognition(threading.Thread):
             self.pos_memory = {}
             self.shown = {}
             self.meta = {}
+            self.known = {}
             self.inventory.reset()
 
     def save_cache(self):
@@ -270,11 +304,15 @@ class Recognition(threading.Thread):
                 try:
                     self.results = self.analyze(f)
                 except Exception:
-                    self.results = []
+                    # vis aldrig gamle markeringer oven paa nye felter, og gem fejlen, saa den kan findes
+                    self.results, self.sort_tiles, self.sort_empty = [], [], []
+                    self.log_error()
             if time.time() - saved > 10:
                 saved = time.time()
                 self.save_cache()
             dt = 1.0 / max(1, self.cfg.get("recognize_per_second", 20))
+            if self.sort_on:
+                dt = min(dt, 0.033)        # foelg hurtigt med, naar der rulles
             if not self.vault_open:
                 dt = 0.1
             time.sleep(max(0.005, dt - (time.perf_counter() - t0)))
@@ -297,18 +335,23 @@ class Recognition(threading.Thread):
             return (hit["slug"] if hit and not hit["slug"].startswith("_") else None,) + m
 
         self.inventory.update(img, tiles, info)
-        key = (self.inventory.version, id(rec), frozenset(rec.enabled_sets), self.sort_stacks)
+        key = (self.inventory.version, id(rec), frozenset(rec.enabled_sets), self.sort_stacks, self.sort_kind)
         if key != self.sort_key:
-            self.sort_state = self.inventory.state(rec.db, rec.enabled_sets, self.sizes, self.sort_stacks)
+            self.sort_state = self.inventory.state(rec.db, rec.enabled_sets, self.sizes, self.sort_stacks,
+                                                        self.sort_kind)
             self.sort_key = key
         own = self.sort_state["own"]
         out = []
+        edge = 1100 * img.shape[0] / 1080.0
         for t in tiles:
+            if self.inventory.moving and t[0] < edge:     # mens der rulles, tegnes intet oven paa safen
+                continue
             got = info(t)
             if got is not None:
                 out.append((t, own.get(got[0]), got[0]))
         self.sort_tiles = out
-        self.sort_safe = self.inventory.view
+        st = self.sort_state
+        self.sort_empty = self.inventory.empty_spots(img, st["plan"], tiles) if st["here"] else []
 
     def analyze(self, img):
         tiles = R.find_tiles(img)
@@ -322,11 +365,16 @@ class Recognition(threading.Thread):
         if not hasattr(self, "pos_memory"):
             self.pos_memory = {}     # felt-position -> (gem?, tidspunkt)
             self.shown = {}          # felt-position -> (rektangel, sidst set som gem)
+        self.wanted = {tile_key(img, t) for t in tiles}
         with self.lock:
             for t in tiles:
                 pos = (round(t[0] / 8), round(t[1] / 8), round(t[2] / 8), round(t[3] / 8))
                 key = tile_key(img, t)
                 hit = self.cache.get(key, "missing")
+                if hit == "missing" and key not in self.pending:
+                    hit = self.similar(img, t)
+                    if hit != "missing":
+                        self.cache[key] = hit
                 if hit == "missing":
                     if key not in self.pending:
                         self.pending.add(key)
@@ -348,6 +396,7 @@ class Recognition(threading.Thread):
             self.sort_update(img, tiles)
         elif not self.vault_open:
             self.inventory.close()
+            self.sort_kind = None      # naeste gang vaelges planen igen efter den safe, du aabner
         if len(self.pos_memory) > 500:
             self.pos_memory = {p: v for p, v in self.pos_memory.items() if now - v[1] < 10}
         return [t for t, _ in self.shown.values()] if self.vault_open else []
@@ -612,7 +661,12 @@ def main():
                 elif LEARN_BTN.collidepoint(ev.pos):
                     set_learn(None if learn[0] else {"until": time.time() + 90})
                 elif recog.sort_on and not learn[0] and sort_view.button_at(ev.pos):
-                    set_stacks(sort_view.button_at(ev.pos))
+                    b = sort_view.button_at(ev.pos)
+                    if b in (3, 4):
+                        set_stacks(b)
+                    else:
+                        recog.sort_kind = b
+                        redraw[0] = True
                 else:
                     on_click(ev.pos[0], ev.pos[1], last_shown[0], last_shown[1])
 
@@ -680,7 +734,7 @@ def main():
             sorting_now = recog.sort_on and recog.sort_state is not None and not learn[0]
             if sorting_now:
                 sort_view.draw(screen, s, recog.rec, recog.sort_state, recog.sort_tiles, cur,
-                               recog.sort_safe)
+                               recog.sort_empty)
             else:
                 for (x, y, w, h) in keep:
                     pygame.draw.rect(screen, green, (int(x * s), int(y * s), int(w * s), int(h * s)), 3)
@@ -733,6 +787,9 @@ def main():
                        "G = sortér  S = sets  E = menu  F = fps  Q = luk") % (fps, capture.cap_fps, capture.backend, len(keep))
                 img = font.render(txt, True, (255, 255, 255), (0, 0, 0))
                 screen.blit(img, (10, 10))
+            if recog.error:
+                img = font.render("Der skete en fejl. Send filen %s" % ERROR_PATH, True, (255, 120, 120), (0, 0, 0))
+                screen.blit(img, (10, H - 40))
             if message[0] and time.time() < message[1]:
                 img = font.render(message[0], True, (255, 255, 120), (0, 0, 0))
                 screen.blit(img, (10, 40))

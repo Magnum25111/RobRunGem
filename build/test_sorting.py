@@ -17,10 +17,18 @@ DB = {"sets": [
      "items": [{"slug": "a", "qty": 1}, {"slug": "c", "qty": 1}]}]}
 
 
-def stamp(img, x, y, w, h, n):
-    """Tegner et felt som i spillet: ensfarvet top, farve nedad, stak-tal nederst til højre."""
+BOTTOM = {"R": (110, 58, 100), "U": (28, 150, 175), "B": (38, 76, 45)}
+
+
+def stamp(img, x, y, w, h, n, color="R", mark=0):
+    """Tegner et felt som i spillet: ensfarvet top, sjældenhedens farve nedad, stak-tal nederst til højre."""
+    bot = np.array(BOTTOM[color], float)
     for i in range(h):
-        img[y + i, x:x + w] = (38, 38, 38) if i < 3 else (38 + i // 2, 38, 38 + i // 2)
+        t = 0 if i < 3 else (i / h) ** 1.2
+        img[y + i, x:x + w] = (38 * (1 - t) + bot * t).astype(np.uint8)
+    rng = np.random.RandomState(mark)
+    pic = cv2.resize(rng.randint(0, 255, (4, 4, 3), np.uint8), (w - 24, 34), interpolation=cv2.INTER_NEAREST)
+    img[y + 14:y + 48, x + 12:x + w - 12] = pic
     if n > 1:
         for k, d in enumerate(reversed(str(n))):
             g = S.GLYPHS[d][1:-1, 1:-1]
@@ -28,19 +36,33 @@ def stamp(img, x, y, w, h, n):
             img[gy:gy + 11, gx:gx + 6][g == 255] = (230, 230, 230)
 
 
-def scene(rows, scroll=0, total=None):
-    """rows: {(række, kolonne): antal}. scroll i pixels."""
+def scene(rows, scroll=0, total=None, color="R", bar_error=0, tip=None):
+    """rows: {(række, kolonne): antal}. scroll i pixels, også midt i en række, med klip øverst og nederst."""
     img = np.full((1080, 1920, 3), (58, 58, 55), np.uint8)
+    height = (total or 9) * 76
+    sheet = np.full((height + 700, 460, 3), (58, 58, 55), np.uint8)
+    for r in range(total or 9):
+        for c in range(6):
+            sheet[r * 76:r * 76 + 74, c * 76:c * 76 + 68] = 44
     for (r, c), n in rows.items():
-        y = 192 + r * 76 - scroll
-        if 192 <= y and y + 74 <= 876:
-            stamp(img, 614 + c * 76, y, 68, 74, n)
-            img[y + 20:y + 40, 614 + c * 76 + 10:614 + c * 76 + 40] = ((r * 37) % 200, (c * 41) % 200, 90)
+        stamp(sheet, c * 76, r * 76, 68, 74, n, color, r * 7 + c)
+    img[192:876, 614:614 + 460] = sheet[int(scroll):int(scroll) + 684]
     if total:
-        length = int(684 * 684 / (total * 76))
-        top = 195 + int(scroll * length / 684)
+        length = int(round(684 * 684 / height)) + bar_error
+        top = 195 + int(round(scroll * (678 - length) / max(1, height - 684)))
         img[top:top + length, 614 + 459:614 + 463] = (155, 160, 162)
+    if tip:                     # infokort oven på nogle felter
+        x, y = tip
+        img[y:y + 200, x:x + 220] = 24
+        cv2.putText(img, "Item info", (x + 10, y + 40), cv2.FONT_HERSHEY_SIMPLEX, 0.9, (230, 230, 230), 2)
+        for i in range(5):
+            img[y + 60 + i * 25:y + 70 + i * 25, x + 10:x + 190] = 160
     return img
+
+
+def feed(inv, img, now, times=3):
+    for i in range(times):
+        inv.update(img, R.find_tiles(img), lambda t: ("a", S.read_count(img, t), False), now + i * 0.05)
 
 
 class Sorting(unittest.TestCase):
@@ -77,6 +99,16 @@ class Sorting(unittest.TestCase):
                 for e in next(s for s in db["sets"] if s["id"] == sid)["items"]:
                     self.assertEqual(sum(p["slug"] == e["slug"] and p["sid"] == sid for p in plan["slots"]), n)
 
+    def test_plan_per_safe(self):
+        """Lilla og guld-safe har plads til alle deres sets med 3 stakke, uanset hvor meget der ligger i dem."""
+        db, sizes, badges = R.load_db(), S.load_sizes(R.DATA), S.set_badges(R.load_db())
+        full = [{"slug": "zipit-condoms", "w": 1, "h": 1, "row": r, "col": c, "n": 3} for r in range(28) for c in range(6)]
+        for k in "RU":
+            for safe in ([], full):
+                plan = S.make_plan(db, sizes, None, safe, [], 28, 3, (k,))
+                self.check_plan(plan)
+                self.assertEqual([badges[i] for i in plan["fits"]], ["%s%d" % (k, i) for i in range(1, 11)])
+
     def test_plan_with_items(self):
         sizes = {"a": (1, 1, 3), "b": (2, 1, 3), "c": (1, 2, 3)}
 
@@ -93,43 +125,105 @@ class Sorting(unittest.TestCase):
         # de faste pladser flytter sig ikke, fordi man har noget
         empty = S.make_plan(DB, sizes, None, [], [], 9)
         spots = lambda p: [(q["slug"], q["r"], q["c"]) for q in p["slots"]]  # noqa: E731
-        self.assertEqual(spots(plan), spots(empty)[:len(plan["slots"])])
+        self.assertEqual(spots(plan), spots(empty))
+
+    def fill(self, total=28, seed=1):
+        rng = np.random.RandomState(seed)
+        return {(r, c): 1 + rng.randint(3) for r in range(total) for c in range(6) if rng.rand() < 0.8}
 
     def test_scroll(self):
-        rows = {(r, c): 1 + (r + c) % 3 for r in range(28) for c in range(6)}
-        inv, now = S.Inventory(), 0.0
-        for scroll in list(range(0, 28 * 76 - 684, 190)) + [28 * 76 - 684, 700, 0]:
-            now += 2
-            img = scene(rows, scroll, 28)
-            inv.update(img, R.find_tiles(img), lambda t: ("a", S.read_count(img, t), False), now)
-        self.assertEqual(inv.counts(), {"a": sum(rows.values())})
-        self.assertEqual(inv.unseen_rows(), 0)
+        """Rul ned og op igen i ujævne ryk, også midt i rækker, mens bjælken måles 1 pixel forkert."""
+        rows, end = self.fill(), 28 * 76 - 684
+        rng = np.random.RandomState(3)
+        inv, now, pos = S.Inventory(), 0.0, 0
+        steps = [0]
+        while pos < end:
+            pos = min(end, pos + int(rng.randint(60, 420)))
+            steps.append(pos)
+        while pos > 0:
+            pos = max(0, pos - int(rng.randint(60, 420)))
+            steps.append(pos)
+        for i, y in enumerate(steps):
+            now += 1
+            if i:                                         # billeder midt i bevægelsen
+                for f in (0.3, 0.7):
+                    img = scene(rows, steps[i - 1] + (y - steps[i - 1]) * f, 28)
+                    inv.update(img, R.find_tiles(img), lambda t: ("a", S.read_count(img, t), False), now - 0.5 + f / 9)
+            feed(inv, scene(rows, y, 28, bar_error=int(rng.randint(-1, 2))), now)
+        got = {k: e["n"] for k, e in inv.safes[0].cells.items()}
+        self.assertEqual(got, rows)
+        self.assertEqual(len(inv.safes), 1)
+        self.assertEqual(inv.safes[0].rows_total, 28)
+        self.assertEqual(inv.state(DB)["unseen"], 0)
 
-    def test_move_and_reopen(self):
+    def test_scroll_without_bar(self):
+        """Kan bjælken pludselig ikke ses, bruges felterne, og intet bliver blandet sammen."""
+        rows = self.fill()
         inv = S.Inventory()
+        feed(inv, scene(rows, 0, 28), 0)
+        for i, y in enumerate((150, 380, 600, 900, 1200, 1444)):
+            img = scene(rows, y, 28)
+            img[150:900, 614 + 452:614 + 475] = 58
+            feed(inv, img, i + 1)
+        for k, e in inv.safes[0].cells.items():
+            self.assertEqual(e["n"], rows[k])
+        self.assertEqual(len(inv.safes[0].cells), len(rows))
 
-        def see(rows, now):
-            img = scene(rows)
-            inv.update(img, R.find_tiles(img), lambda t: ("a", S.read_count(img, t), False), now)
-        see({(0, 0): 2, (0, 1): 3, (3, 0): 1}, 0)
-        see({(0, 0): 2, (1, 1): 3, (3, 0): 1}, 2)          # flyttet et felt
-        self.assertEqual(inv.counts(), {"a": 6})
+    def test_tooltip_and_move(self):
+        rows = self.fill()
+        inv = S.Inventory()
+        feed(inv, scene(rows, 0, 28), 0)
+        before = len(inv.safes[0].cells)
+        for i in range(4):                                # infokort dækker felter i 4 sekunder
+            feed(inv, scene(rows, 0, 28, tip=(700, 260)), 1 + i)
+        self.assertEqual(len(inv.safes[0].cells), before)
+        k = min(rows)
+        free = next((r, c) for r in range(8) for c in range(6) if (r, c) not in rows)
+        moved = {q: n for q, n in rows.items() if q != k}
+        moved[free] = 3
+        for i in range(3):
+            feed(inv, scene(moved, 0, 28), 6 + i)
+        self.assertNotIn(k, inv.safes[0].cells)
+        self.assertEqual(inv.safes[0].cells[free]["n"], 3)
+
+    def test_sorting_in_place(self):
+        """Items, der allerede ligger rigtigt, blandet med ens items andre steder (fejlen i 1.7.0)."""
+        rows = {(0, 0): 3, (0, 1): 2, (4, 4): 1, (6, 2): 3}
+        inv = S.Inventory()
+        feed(inv, scene(rows, 0, 28), 0)
+        plan = inv.state(DB, None, {"a": (1, 1, 3), "b": (1, 1, 3)})["plan"]
+        self.check_plan(plan)
+        self.assertTrue(all("thumb" in p["entry"] for p in plan["slots"] if p["entry"]))
+        self.assertEqual(sum(p["entry"] is not None for p in plan["slots"]) + len(plan["extra"]), 4)
+        spot = next(p for p in plan["slots"] if p["slug"] == "a")
+        rows = {(spot["r"], spot["c"]): 3, (8, 5): 1}
+        inv.reset()
+        feed(inv, scene(rows, 0, 28), 9)
+        plan = inv.state(DB, None, {"a": (1, 1, 3), "b": (1, 1, 3)})["plan"]
+        here = next(p["entry"] for p in plan["slots"] if (p["r"], p["c"]) == (spot["r"], spot["c"]))
+        self.assertEqual((here["row"], here["col"], here["n"]), (spot["r"], spot["c"], 3))
+
+    def test_two_safes(self):
+        lilla, guld = self.fill(seed=1), self.fill(seed=2)
+        guld = {(r, c): n for (r, c), n in guld.items() if r < 9}
+        inv = S.Inventory()
+        feed(inv, scene(lilla, 0, 28), 0)
+        self.assertEqual(inv.state(DB)["kind"], "R")
         inv.close()
-        see({(0, 3): 2, (1, 4): 2}, 10)                    # en anden beholder
-        self.assertEqual(inv.counts(), {"a": 4})
-
-    def test_safe_remembered_with_bag_only(self):
-        inv = S.Inventory()
-
-        def see(img, now):
-            inv.update(img, R.find_tiles(img), lambda t: ("a", S.read_count(img, t), False), now)
-        see(scene({(0, 0): 2, (1, 1): 3}, 0, 28), 0)
+        feed(inv, scene({(r, 5 - c): n for (r, c), n in guld.items()}, 0, 28, "U"), 10)
+        self.assertEqual(inv.state(DB)["kind"], "U")
+        self.assertEqual({c.kind() for c in inv.safes}, {"R", "U"})
+        n = sum(len(c.cells) for c in inv.safes)
+        inv.close()
+        feed(inv, scene(lilla, 0, 28), 20)                # den lilla genkendes igen
+        self.assertEqual(sum(len(c.cells) for c in inv.safes), n)
+        self.assertEqual(inv.current.kind(), "R")
         inv.close()
         bag = np.full((1080, 1920, 3), (58, 58, 55), np.uint8)
         stamp(bag, 1119, 192, 68, 74, 3)
-        see(bag, 20)
-        self.assertEqual(inv.counts(), {"a": 8})
-        self.assertEqual(inv.rows(), 28)
+        stamp(bag, 1195, 192, 68, 74, 2)
+        feed(inv, bag, 30)                                # kun tasken åben: begge safes huskes
+        self.assertEqual(sum(len(c.cells) for c in inv.safes), n)
 
 
 if __name__ == "__main__":
