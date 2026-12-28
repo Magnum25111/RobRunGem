@@ -17,8 +17,25 @@ Viser live på din anden skærm, hvilke items i din vault du skal **gemme** til 
 - Luk programmet med **Q** (mens vinduet er fremme) eller dobbeltklik på `app\stop.bat`.
 - Åbn vaulten. Det du skal **gemme**, får en grøn ramme. Alt andet er umarkeret.
 - Øverst til venstre står fps (videoens hastighed) og optagelsens hastighed.
-- Taster i videovinduet: **S** = sets, **E** = menu, **F** = vis/skjul fps, **Q** = luk.
+- Taster i videovinduet: **G** = sortér, **S** = sets, **E** = menu, **F** = vis/skjul fps, **Q** = luk.
 - Items, programmet har set før, huskes (fil: `app/seen_cache.json`), så de vises øjeblikkeligt.
+
+## Sortér efter collections (tast G)
+Tryk **G** eller på **SORTÉR** øverst i videoen, mens din safe er åben. Tryk igen for at gå tilbage til de grønne rammer.
+- **På felterne**: hvert set har sin egen farve og sit eget nummer (B = Basis, R = Rare, U = Unique, samme numre som i menuen). Felter uden farve er ikke med i et af dine valgte sets, eller også kender programmet dem ikke.
+- **Til venstre**: dine lilla og guld sets med de færdige øverst, og derefter dem, der mangler færrest items. Rødt er det, du mangler. "AKTIVT" betyder, at spillet viser en lup på et af itemsene, fordi settet ligger på dit Collection Table nu.
+- **Til højre**: en fast plan for hver safe. **Lilla** er R1-R10, **Guld** er U1-U10, og **Grøn** er B1-B14 (bruges kun, når du selv vælger den). Programmet ser på farverne, hvilken safe du har åbnet, og viser dens plan. Klik på fanerne for at se en anden. "+4" på en fane betyder, at du har 4 stakke på dig til den safe.
+  - Hvert item har plads til 3 stakke, før næste set begynder. Tryk **3** eller **4** for at vælge antal stakke. Pladserne flytter sig aldrig.
+  - Hvid ramme: skal flyttes herover fra tasken, bagagerummet eller den anden safe.
+  - Svagt ikon: plads til noget, du mangler.
+  - Grå ramme nederst: overskud og ting uden for planen.
+- **På safens tomme pladser** ser du et svagt ikon af det, der skal ligge der. Mens du ruller, er markeringerne på safen skjult.
+- Hold musen over et item i spillet, så lyser dets pladser op i planen.
+- **Rul én gang gennem hver safe**, så alt bliver talt med. Programmet husker én lilla, én guld og én grøn safe, til det lukkes.
+- Sker der en fejl, står det med rødt nederst, og fejlen gemmes i `fejl.txt`.
+
+Vil du have plads til flere sets, så fravælg dem, du ikke samler på, i menuen (tast S). Programmet flytter ikke noget. Du flytter selv tingene i spillet.
+Størrelser og stakke ligger i `data/item_sizes.json` (fra MetaForge, hentet 28. december 2026).
 
 ## Ret selv (uden at kode)
 **Musen i videoen:** din mus vises som en hvid pil i videoen, når den er på spilskærmen. Programmet spørger kun Windows, hvor musen står, og rører ikke spillet. Slå det fra med `"show_cursor": false` i config.json.
@@ -62,6 +79,8 @@ Bemærk: når du klikker i videovinduet, får det fokus. Klik tilbage i spillet 
 
 ## Filer
 - `app/app.py` – live-videoen
+- `app/sorting.py` – optælling, sets og forslag til placering (test: `python build/test_sorting.py`)
+- `app/sort_view.py` – tegner sorteringen (tast G)
 - `app/sets_dialog.py` – vinduet til at vælge sets (tast S)
 - `app/menu.py` – menuen (tast E/S)
 - `app/sync.py` – deling af rettelser

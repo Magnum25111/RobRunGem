@@ -453,11 +453,20 @@ def find_tiles(img, x_range=None, sc=None):
             im = img.astype(np.int16) if img.dtype != np.int16 else img
         # find bunden: følg venstre og højre kant nedad til farven springer
         h = 0
+        cols = []
         for cx in (a, a + 1, b - 1, b):
             col = im[y:min(H, y + int(320 * sc)), cx]
             d = np.abs(np.diff(col, axis=0)).sum(1)
             jumps = np.where(d > 12)[0]
             h = max(h, (jumps[0] + 1) if len(jumps) else len(col))
+            cols.append(jumps + 1)
+        if not _on_grid(h / sc, 74):
+            # lup-ikon (og stak-tal) rører kanten nederst i feltet: brug den nederste kant, som alle fire
+            # kolonner er enige om
+            same = [v for v in cols[0] if v >= 50 * sc and all(np.abs(c - v).min(initial=99) <= 1 for c in cols[1:])
+                    and _on_grid(v / sc, 74)]
+            if same:
+                h = same[0]
         if h < int(50 * sc):
             continue
         # felter har faste størrelser: 68 + 76*n bred og 74 + 76*n høj (ved 1080p)

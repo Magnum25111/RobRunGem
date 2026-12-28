@@ -4,7 +4,7 @@ Kigger KUN paa skaermbilledet, via Windows' egen skaermoptagelse (Desktop Duplic
 samme teknik som OBS og Discord). Laeser ikke spillets filer eller hukommelse, og sender
 ingen taster eller klik til spillet. Videoen vises 1:1 paa din ANDEN skaerm.
 
-Taster i videovinduet:  S = vaelg sets   E = editor   F = vis/skjul fps   Q = luk
+Taster i videovinduet:  G = sortér efter sets   S = vaelg sets   E = editor   F = vis/skjul fps   Q = luk
 Klik paa et felt i videoen for at rette hvad det er (fx "det her er X, skal gemmes").
 """
 import ctypes
@@ -16,6 +16,7 @@ import subprocess
 import sys
 import threading
 import time
+import traceback
 from concurrent.futures import ThreadPoolExecutor
 
 import cv2
@@ -25,10 +26,12 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import recognizer as R  # noqa: E402
+import sorting  # noqa: E402
 
 import paths  # noqa: E402
 CONFIG_PATH = paths.CONFIG_PATH
 CACHE_PATH = paths.CACHE_PATH
+ERROR_PATH = os.path.join(paths.USERDIR or HERE, "fejl.txt")
 KLIK_DIR = os.path.join(paths.USER, "_klik")
 WATCH = [R.USER_DB, R.USER_ICONS_JSON, R.SHARED_DB, R.SHARED_ICONS_JSON]   # aendres de, genindlaeses genkendelsen
 DEFAULT_CONFIG = {
@@ -39,6 +42,9 @@ DEFAULT_CONFIG = {
     "show_fps": True,
     "show_cursor": True,       # vis musens plads i spillet som en pil i videoen
     "disabled_sets": [],
+    "sort_view": False,        # sortering efter sets (tast G)
+    "sort_stacks": 3,          # plads til saa mange stakke af hvert item i planen (tast 3 / 4)
+    "safe_rows": 28,           # raekker i din safe, indtil programmet selv har set den (Large Safe = 28)
 }
 
 
@@ -149,6 +155,18 @@ def tile_key(img, t):
     return "%dx%d-%s" % (w, h, hashlib.md5(img[y:y + h:2, x:x + w:2].tobytes()).hexdigest())
 
 
+def icons_id():
+    """Kendemaerke for programmets egne ikoner og items. Skifter, naar en opdatering aendrer dem."""
+    h = hashlib.md5()
+    for p in (os.path.join(paths.DATA, "collections.json"), os.path.join(paths.DATA, "custom_icons", "custom_icons.json")):
+        try:
+            with open(p, "rb") as f:
+                h.update(f.read())
+        except OSError:
+            pass
+    return h.hexdigest()
+
+
 def to_rel(hit, t):
     if hit is None:
         return None
@@ -174,10 +192,27 @@ class Recognition(threading.Thread):
         self.results = []          # seneste resultat (bruges af videoen)
         self.vault_open = False
         self.last_vault_frame = None
+        self.error = None          # seneste fejl (skrives ogsaa i fejl.txt)
+        self.sort_on = bool(cfg.get("sort_view"))
+        self.sort_stacks = 4 if cfg.get("sort_stacks") == 4 else 3
+        self.sizes = sorting.load_sizes(paths.DATA)
+        self.inventory = sorting.Inventory(int(cfg.get("safe_rows") or 28))
+        self.sort_kind = None      # "R", "U", "B" eller None = den safe, der er aaben
+        self.sort_empty = []       # tomme pladser i safen: [(felt, item, set-id)]
+        self.sort_state = None     # det sorterings-visningen tegner (skiftes ud paa en gang)
+        self.sort_tiles = []       # [(felt, set-id eller None)] for felterne paa skaermen lige nu
+        self.sort_key = None
+        self.meta = {}             # felt-indhold -> (antal, lup)
+        self.known = {}            # feltstoerrelse -> [(lille billede, svar)] til felter der ligner hinanden
+        self.wanted = set()        # felter der er paa skaermen lige nu (gamle opgaver springes over)
         self.last_seen = 0.0
         self.cache = {}
+        self.cache_id = icons_id()
         try:
-            self.cache = {k: v for k, v in json.load(open(CACHE_PATH, encoding="utf-8")).items()
+            data = json.load(open(CACHE_PATH, encoding="utf-8"))
+            if data.pop("_ikoner", None) != self.cache_id:      # nye ikoner i en opdatering: glem gamle svar
+                data = {}
+            self.cache = {k: v for k, v in data.items()
                           if v and not v["slug"].startswith("wiki:") and not v["slug"].startswith("_")}
         except Exception:
             pass
@@ -186,7 +221,20 @@ class Recognition(threading.Thread):
         self.lock = threading.Lock()
         self.pool = ThreadPoolExecutor(max_workers=max(2, (os.cpu_count() or 4) // 2))
 
+    def similar(self, img, t):
+        """Svar fra et felt, der ser ens ud (kun stak-tallet eller et par pixels er anderledes), ellers "missing"."""
+        lst = self.known.get(self.rec.tile_class(t[2], t[3], img.shape[0] / 1080.0))
+        if not lst:
+            return "missing"
+        d = np.abs(np.stack([s for s, _ in lst]) - sorting.look(img, t)).mean(axis=(1, 2, 3))
+        i = int(d.argmin())
+        return lst[i][1] if d[i] < 2.0 else "missing"
+
     def _recognize(self, img, t, key):
+        if key not in self.wanted:       # rullet vaek, inden det blev dets tur
+            with self.lock:
+                self.pending.discard(key)
+            return
         try:
             rec = self.rec
             hit = rec.recognize_tile(img, t)
@@ -197,8 +245,22 @@ class Recognition(threading.Thread):
                 self.pending.discard(key)
                 return
             self.cache[key] = to_rel(hit, t)
+            lst = self.known.setdefault(rec.tile_class(t[2], t[3], img.shape[0] / 1080.0), [])
+            lst.append((sorting.look(img, t), self.cache[key]))
+            del lst[:-150]
             self.pending.discard(key)
             self.dirty = True
+
+    def log_error(self):
+        txt = traceback.format_exc()
+        if txt == self.error:
+            return
+        self.error = txt
+        try:
+            with open(ERROR_PATH, "w", encoding="utf-8") as f:
+                f.write("version %s  %s\n%s" % (paths.version(), time.strftime("%Y-%m-%d %H:%M:%S"), txt))
+        except OSError:
+            pass
 
     def reset(self, rec):
         """Ny genkender (efter rettelser): glem alt der er husket."""
@@ -209,6 +271,9 @@ class Recognition(threading.Thread):
             self.dirty = True
             self.pos_memory = {}
             self.shown = {}
+            self.meta = {}
+            self.known = {}
+            self.inventory.reset()
 
     def save_cache(self):
         with self.lock:
@@ -223,7 +288,7 @@ class Recognition(threading.Thread):
                 pass
             return
         try:
-            paths.write_json(CACHE_PATH, data)
+            paths.write_json(CACHE_PATH, dict(data, _ikoner=self.cache_id))
         except Exception:
             pass
 
@@ -239,14 +304,54 @@ class Recognition(threading.Thread):
                 try:
                     self.results = self.analyze(f)
                 except Exception:
-                    self.results = []
+                    # vis aldrig gamle markeringer oven paa nye felter, og gem fejlen, saa den kan findes
+                    self.results, self.sort_tiles, self.sort_empty = [], [], []
+                    self.log_error()
             if time.time() - saved > 10:
                 saved = time.time()
                 self.save_cache()
             dt = 1.0 / max(1, self.cfg.get("recognize_per_second", 20))
+            if self.sort_on:
+                dt = min(dt, 0.033)        # foelg hurtigt med, naar der rulles
             if not self.vault_open:
                 dt = 0.1
             time.sleep(max(0.005, dt - (time.perf_counter() - t0)))
+
+    def sort_update(self, img, tiles):
+        """Tael items i beholderen og regn sets ud (kun naar sorterings-visningen er taendt)."""
+        rec = self.rec
+        if len(self.meta) > 3000:
+            self.meta = {}
+
+        def info(t):
+            key = tile_key(img, t)
+            with self.lock:
+                hit = self.cache.get(key, "missing")
+            if hit == "missing":
+                return None
+            m = self.meta.get(key)
+            if m is None:
+                m = self.meta[key] = (sorting.read_count(img, t), sorting.has_magnifier(img, t))
+            return (hit["slug"] if hit and not hit["slug"].startswith("_") else None,) + m
+
+        self.inventory.update(img, tiles, info)
+        key = (self.inventory.version, id(rec), frozenset(rec.enabled_sets), self.sort_stacks, self.sort_kind)
+        if key != self.sort_key:
+            self.sort_state = self.inventory.state(rec.db, rec.enabled_sets, self.sizes, self.sort_stacks,
+                                                        self.sort_kind)
+            self.sort_key = key
+        own = self.sort_state["own"]
+        out = []
+        edge = 1100 * img.shape[0] / 1080.0
+        for t in tiles:
+            if self.inventory.moving and t[0] < edge:     # mens der rulles, tegnes intet oven paa safen
+                continue
+            got = info(t)
+            if got is not None:
+                out.append((t, own.get(got[0]), got[0]))
+        self.sort_tiles = out
+        st = self.sort_state
+        self.sort_empty = self.inventory.empty_spots(img, st["plan"], tiles) if st["here"] else []
 
     def analyze(self, img):
         tiles = R.find_tiles(img)
@@ -260,11 +365,16 @@ class Recognition(threading.Thread):
         if not hasattr(self, "pos_memory"):
             self.pos_memory = {}     # felt-position -> (gem?, tidspunkt)
             self.shown = {}          # felt-position -> (rektangel, sidst set som gem)
+        self.wanted = {tile_key(img, t) for t in tiles}
         with self.lock:
             for t in tiles:
                 pos = (round(t[0] / 8), round(t[1] / 8), round(t[2] / 8), round(t[3] / 8))
                 key = tile_key(img, t)
                 hit = self.cache.get(key, "missing")
+                if hit == "missing" and key not in self.pending:
+                    hit = self.similar(img, t)
+                    if hit != "missing":
+                        self.cache[key] = hit
                 if hit == "missing":
                     if key not in self.pending:
                         self.pending.add(key)
@@ -282,6 +392,11 @@ class Recognition(threading.Thread):
         # vis en groen ramme lidt efter at den forsvandt et enkelt billede (fjerner blink)
         for pos in [p for p, (_, ts) in self.shown.items() if now - ts > 0.3]:
             del self.shown[pos]
+        if self.sort_on and self.vault_open and len(tiles) >= 2:
+            self.sort_update(img, tiles)
+        elif not self.vault_open:
+            self.inventory.close()
+            self.sort_kind = None      # naeste gang vaelges planen igen efter den safe, du aabner
         if len(self.pos_memory) > 500:
             self.pos_memory = {p: v for p, v in self.pos_memory.items() if now - v[1] < 10}
         return [t for t, _ in self.shown.values()] if self.vault_open else []
@@ -296,6 +411,7 @@ def main():
         game_mon, win_mon = pick_monitors(sct.monitors, cfg)
     os.environ["SDL_VIDEO_WINDOW_POS"] = "%d,%d" % (win_mon["left"], win_mon["top"])
     import pygame
+    from sort_view import SortView
 
     rec = R.Recognizer()
     rec.only_keep = True
@@ -469,12 +585,30 @@ def main():
 
     MENU_BTN = pygame.Rect(W - 130, 8, 120, 36)    # knapper oeverst til hoejre i videoen
     LEARN_BTN = pygame.Rect(W - 330, 8, 190, 36)
+    SORT_BTN = pygame.Rect(W - 470, 8, 130, 36)
+    sort_lbl = font.render("SORTÉR", True, (214, 242, 74))
+    sort_lbl_on = font.render("SORTÉR", True, (20, 20, 20))
+    sort_view = SortView(pygame, W, H)
     learn_lbl = font.render("+ NYT IKON", True, (214, 242, 74))
     learn_lbl_on = font.render("ANNULLER", True, (20, 20, 20))
     big = pygame.font.SysFont("Segoe UI", 30, bold=True)
     yellow = (242, 200, 60)
     menu_opened = [0.0]
     menu_lbl = font.render("MENU", True, (214, 242, 74))
+
+    def save_setting(key, value):
+        redraw[0] = True
+        c = paths.read_json(CONFIG_PATH, {}) or {}
+        c[key] = value
+        paths.write_json(CONFIG_PATH, c, indent=2)
+
+    def toggle_sort():
+        recog.sort_on = not recog.sort_on
+        save_setting("sort_view", recog.sort_on)
+
+    def set_stacks(n):
+        recog.sort_stacks = n
+        save_setting("sort_stacks", n)
 
     def open_menu(page):
         if time.time() - menu_opened[0] < 2:       # undgaa to menuer ved dobbeltklik
@@ -504,6 +638,10 @@ def main():
                     running = False
                 elif ev.key == pygame.K_f:
                     show_fps = not show_fps
+                elif ev.key == pygame.K_g:
+                    toggle_sort()
+                elif ev.key in (pygame.K_3, pygame.K_4) and recog.sort_on:
+                    set_stacks(3 if ev.key == pygame.K_3 else 4)
                 elif ev.key == pygame.K_s:
                     open_menu("sets")
                 elif ev.key == pygame.K_e:
@@ -518,8 +656,17 @@ def main():
             elif ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1:
                 if MENU_BTN.collidepoint(ev.pos):
                     open_menu("sets")
+                elif SORT_BTN.collidepoint(ev.pos):
+                    toggle_sort()
                 elif LEARN_BTN.collidepoint(ev.pos):
                     set_learn(None if learn[0] else {"until": time.time() + 90})
+                elif recog.sort_on and not learn[0] and sort_view.button_at(ev.pos):
+                    b = sort_view.button_at(ev.pos)
+                    if b in (3, 4):
+                        set_stacks(b)
+                    else:
+                        recog.sort_kind = b
+                        redraw[0] = True
                 else:
                     on_click(ev.pos[0], ev.pos[1], last_shown[0], last_shown[1])
 
@@ -584,8 +731,13 @@ def main():
             screen.blit(surf, (0, 0))
             last_shown[0], last_shown[1] = f, s
             keep = recog.results
-            for (x, y, w, h) in keep:
-                pygame.draw.rect(screen, green, (int(x * s), int(y * s), int(w * s), int(h * s)), 3)
+            sorting_now = recog.sort_on and recog.sort_state is not None and not learn[0]
+            if sorting_now:
+                sort_view.draw(screen, s, recog.rec, recog.sort_state, recog.sort_tiles, cur,
+                               recog.sort_empty)
+            else:
+                for (x, y, w, h) in keep:
+                    pygame.draw.rect(screen, green, (int(x * s), int(y * s), int(w * s), int(h * s)), 3)
             if time.time() - learn_tiles[1] > 0.3:      # felternes pladser (til klik og gul markering)
                 learn_tiles[:] = [R.find_tiles(f, x_range=(0, fw)), time.time()]
                 remember(learn_tiles[0])
@@ -619,6 +771,10 @@ def main():
             pygame.draw.rect(screen, (30, 33, 38), MENU_BTN, border_radius=6)
             pygame.draw.rect(screen, (214, 242, 74), MENU_BTN, 2, border_radius=6)
             screen.blit(menu_lbl, menu_lbl.get_rect(center=MENU_BTN.center))
+            pygame.draw.rect(screen, (214, 242, 74) if recog.sort_on else (30, 33, 38), SORT_BTN, border_radius=6)
+            pygame.draw.rect(screen, (214, 242, 74), SORT_BTN, 2, border_radius=6)
+            lbl = sort_lbl_on if recog.sort_on else sort_lbl
+            screen.blit(lbl, lbl.get_rect(center=SORT_BTN.center))
             if learn[0]:
                 pygame.draw.rect(screen, yellow, LEARN_BTN, border_radius=6)
                 screen.blit(learn_lbl_on, learn_lbl_on.get_rect(center=LEARN_BTN.center))
@@ -628,9 +784,12 @@ def main():
                 screen.blit(learn_lbl, learn_lbl.get_rect(center=LEARN_BTN.center))
             if show_fps:
                 txt = ("v" + paths.version() + "   %d fps   (optagelse %d fps, %s)   GEM: %d     Klik paa felt = ret   "
-                       "S = sets  E = menu  F = fps  Q = luk") % (fps, capture.cap_fps, capture.backend, len(keep))
+                       "G = sortér  S = sets  E = menu  F = fps  Q = luk") % (fps, capture.cap_fps, capture.backend, len(keep))
                 img = font.render(txt, True, (255, 255, 255), (0, 0, 0))
                 screen.blit(img, (10, 10))
+            if recog.error:
+                img = font.render("Der skete en fejl. Send filen %s" % ERROR_PATH, True, (255, 120, 120), (0, 0, 0))
+                screen.blit(img, (10, H - 40))
             if message[0] and time.time() < message[1]:
                 img = font.render(message[0], True, (255, 255, 120), (0, 0, 0))
                 screen.blit(img, (10, 40))

@@ -20,7 +20,7 @@ try:
     rec = R.Recognizer()
     rec.only_keep = True
     img = np.full((1080, 1920, 3), 20, np.uint8)
-    import menu, sync, item_dialog  # noqa: F401,E401
+    import menu, sync, item_dialog, sort_view  # noqa: F401,E401
     lines.append("menu/deling ok, kilde: %s" % (sync.source()[0],))
     lines.append("genkender ok: %d items, %d felter i tomt billede" % (len(rec.items), len(R.find_tiles(img))))
     with mss.mss() as s:

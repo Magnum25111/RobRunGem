@@ -7,3 +7,4 @@ app/seen_cache.json
 dist/
 build/out/
 .venv/
+app/fejl.txt
