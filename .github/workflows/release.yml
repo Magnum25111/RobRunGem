@@ -67,6 +67,8 @@ jobs:
           python -c "import tkinter, tkinter.filedialog, cv2, numpy, pygame, mss; print('imports ok', tkinter.TkVersion)"
           python build\test_sorting.py
           if ($LASTEXITCODE -ne 0) { exit 1 }
+          python build\test_app.py
+          if ($LASTEXITCODE -ne 0) { exit 1 }
           python dist\light\RobRunGem\launcher.py --script "$PWD\build\selftest.py"
           $code = $LASTEXITCODE
           Get-Content "$env:APPDATA\RobRunGem\selftest.txt" -ErrorAction SilentlyContinue

@@ -20,7 +20,6 @@ import traceback
 from concurrent.futures import ThreadPoolExecutor
 
 import cv2
-import mss
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -79,6 +78,7 @@ class Capture:
         self.mon = game_mon
         self.frame = None
         self.frame_id = 0
+        self.new_frame = threading.Event()     # vaekker genkendelsen, saa vinduet kommer frem med det samme
         self.cap_fps = 0.0
         self.backend = "mss"
         self.running = True
@@ -93,7 +93,7 @@ class Capture:
         except Exception:
             return None
         try:
-            with mss.mss() as sct:
+            with paths.screens() as sct:
                 ref = np.asarray(sct.grab(self.mon))[:, :, :3]
             ref_s = cv2.resize(ref, (160, 90))
             best = None
@@ -118,7 +118,7 @@ class Capture:
 
     def _loop(self):
         n, t0 = 0, time.perf_counter()
-        sct = None if self.cam else mss.mss()
+        sct = None if self.cam else paths.screens()
         while self.running:
             t_start = time.perf_counter()
             try:
@@ -131,6 +131,7 @@ class Capture:
             if f is not None:
                 self.frame = f
                 self.frame_id += 1
+                self.new_frame.set()
                 n += 1
             dt = time.perf_counter() - t0
             if dt >= 1.0:
@@ -217,6 +218,10 @@ class Recognition(threading.Thread):
         except Exception:
             pass
         self.dirty = False
+        self.new_rec = None        # ny genkender, der tages i brug foer naeste billede
+        self.pos_memory = {}       # felt-position -> (gem?, tidspunkt)
+        self.shown = {}            # felt-position -> (rektangel, sidst set som gem)
+        self.all_tiles = ([], 0.0)     # alle felter paa hele skaermen (til klik), fundet ca. 3 gange i sekundet
         self.pending = set()
         self.lock = threading.Lock()
         self.pool = ThreadPoolExecutor(max_workers=max(2, (os.cpu_count() or 4) // 2))
@@ -263,9 +268,14 @@ class Recognition(threading.Thread):
             pass
 
     def reset(self, rec):
-        """Ny genkender (efter rettelser): glem alt der er husket."""
+        """Ny genkender (efter rettelser). Skiftes foerst mellem to billeder, saa intet aendres midt i en
+        udregning, der koerer i en anden traad."""
+        self.new_rec = rec
+
+    def _swap(self):
+        """Tag den nye genkender i brug, og glem alt der er husket."""
         with self.lock:
-            self.rec = rec
+            self.rec, self.new_rec = self.new_rec, None
             self.cache = {}
             self.pending = set()
             self.dirty = True
@@ -293,12 +303,12 @@ class Recognition(threading.Thread):
             pass
 
     def run(self):
-        last_id, saved = -1, time.time()
+        saved = time.time()
         while self.running:
             t0 = time.perf_counter()
-            f, fid = self.capture.frame, self.capture.frame_id
+            self.capture.new_frame.clear()
+            f = self.capture.frame
             if f is not None:
-                last_id = fid
                 if self.rec._cache_h != f.shape[0] or getattr(self.rec, "_fast_h", None) != f.shape[0]:
                     self.rec.prepare_fast(f.shape[0])
                 try:
@@ -313,18 +323,19 @@ class Recognition(threading.Thread):
             dt = 1.0 / max(1, self.cfg.get("recognize_per_second", 20))
             if self.sort_on:
                 dt = min(dt, 0.033)        # foelg hurtigt med, naar der rulles
-            if not self.vault_open:
-                dt = 0.1
+            if not self.vault_open:        # lukket: vent paa naeste billede (10 i sekundet)
+                self.capture.new_frame.wait(0.2)
+                continue
             time.sleep(max(0.005, dt - (time.perf_counter() - t0)))
 
-    def sort_update(self, img, tiles):
+    def sort_update(self, img, tiles, keys):
         """Tael items i beholderen og regn sets ud (kun naar sorterings-visningen er taendt)."""
         rec = self.rec
         if len(self.meta) > 3000:
             self.meta = {}
 
         def info(t):
-            key = tile_key(img, t)
+            key = keys[t]
             with self.lock:
                 hit = self.cache.get(key, "missing")
             if hit == "missing":
@@ -354,6 +365,8 @@ class Recognition(threading.Thread):
         self.sort_empty = self.inventory.empty_spots(img, st["plan"], tiles) if st["here"] else []
 
     def analyze(self, img):
+        if self.new_rec is not None:
+            self._swap()
         tiles = R.find_tiles(img)
         now = time.time()
         if len(tiles) >= 2:          # mindst 2 felter, saa enkelte falske fund ikke aabner vinduet
@@ -362,14 +375,13 @@ class Recognition(threading.Thread):
         # vault regnes for aaben indtil 0,7 s efter sidste fund (undgaar blink)
         self.vault_open = now - self.last_seen < 0.7
         self.capture.active = self.vault_open
-        if not hasattr(self, "pos_memory"):
-            self.pos_memory = {}     # felt-position -> (gem?, tidspunkt)
-            self.shown = {}          # felt-position -> (rektangel, sidst set som gem)
-        self.wanted = {tile_key(img, t) for t in tiles}
+        if self.vault_open and now - self.all_tiles[1] > 0.3:
+            self.all_tiles = (R.find_tiles(img, x_range=(0, img.shape[1])), now)
+        keys = [tile_key(img, t) for t in tiles]
+        self.wanted = set(keys)
         with self.lock:
-            for t in tiles:
+            for t, key in zip(tiles, keys):
                 pos = (round(t[0] / 8), round(t[1] / 8), round(t[2] / 8), round(t[3] / 8))
-                key = tile_key(img, t)
                 hit = self.cache.get(key, "missing")
                 if hit == "missing" and key not in self.pending:
                     hit = self.similar(img, t)
@@ -393,7 +405,7 @@ class Recognition(threading.Thread):
         for pos in [p for p, (_, ts) in self.shown.items() if now - ts > 0.3]:
             del self.shown[pos]
         if self.sort_on and self.vault_open and len(tiles) >= 2:
-            self.sort_update(img, tiles)
+            self.sort_update(img, tiles, dict(zip(tiles, keys)))
         elif not self.vault_open:
             self.inventory.close()
             self.sort_kind = None      # naeste gang vaelges planen igen efter den safe, du aabner
@@ -407,14 +419,13 @@ def main():
     dpi_aware()
     os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
     cfg = load_config()
-    with mss.mss() as sct:
+    with paths.screens() as sct:
         game_mon, win_mon = pick_monitors(sct.monitors, cfg)
     os.environ["SDL_VIDEO_WINDOW_POS"] = "%d,%d" % (win_mon["left"], win_mon["top"])
     import pygame
     from sort_view import SortView
 
-    rec = R.Recognizer()
-    rec.only_keep = True
+    rec = R.Recognizer(only_keep=True)
     rec.enabled_sets = set(rec.sets) - set(cfg["disabled_sets"])
 
     capture = Capture(game_mon, cfg["max_fps"])
@@ -501,8 +512,7 @@ def main():
 
     def reload_rec():
         try:
-            r2 = R.Recognizer()
-            r2.only_keep = True
+            r2 = R.Recognizer(only_keep=True)
             c2 = load_config()
             r2.enabled_sets = set(r2.sets) - set(c2.get("disabled_sets", []))
             if capture.frame is not None:
@@ -556,12 +566,12 @@ def main():
     def on_click(mx, my, frame, s):
         """Klik i videoen: find feltet under musen og aabn rettevinduet for det."""
         if frame is None:
-            message[:] = ["Aabn din vault i spillet, og klik saa paa feltet", time.time() + 4]
+            message[:] = ["Åbn din vault i spillet, og klik så på feltet", time.time() + 4]
             return
         fx, fy = int(mx / s), int(my / s)
         hit_t = tile_at(fx, fy, frame)
         if hit_t is None:
-            message[:] = ["Klik midt paa et felt (item) for at laere programmet det", time.time() + 4]
+            message[:] = ["Klik midt på et felt (item) for at lære programmet det", time.time() + 4]
             return
         x, y, w, h = hit_t
         pad = 8
@@ -580,7 +590,7 @@ def main():
                           "guess": guess and {"slug": guess["slug"], "name": guess["name"],
                                               "score": round(guess["score"], 3)},
                           "preset": lr.get("slug"), "from_menu": bool(lr.get("from_menu"))})
-        message[:] = ["Aabner vinduet ...", time.time() + 2]
+        message[:] = ["Åbner vinduet ...", time.time() + 2]
         subprocess.Popen(paths.script_cmd("item_dialog.py"))
 
     MENU_BTN = pygame.Rect(W - 130, 8, 120, 36)    # knapper oeverst til hoejre i videoen
@@ -614,7 +624,7 @@ def main():
         if time.time() - menu_opened[0] < 2:       # undgaa to menuer ved dobbeltklik
             return
         menu_opened[0] = time.time()
-        message[:] = ["Aabner menuen paa denne skaerm ...", time.time() + 3]
+        message[:] = ["Åbner menuen på denne skærm ...", time.time() + 3]
         if paths.menu_running():                    # menuen er allerede aaben: hent den frem
             paths.show_menu(page)
         else:
@@ -685,13 +695,15 @@ def main():
             if os.path.exists(CONFIG_PATH) and os.path.getmtime(CONFIG_PATH) != cfg_mtime:
                 cfg_mtime = os.path.getmtime(CONFIG_PATH)
                 c2 = load_config()
-                recog.rec.enabled_sets = set(recog.rec.sets) - set(c2.get("disabled_sets", []))
+                for r in (recog.rec, recog.new_rec):
+                    if r is not None:
+                        r.enabled_sets = set(r.sets) - set(c2.get("disabled_sets", []))
             lr = paths.get_learn()                 # "laer ikon" startet fra menuen
             if lr and lr != learn[0]:
                 set_learn(dict(lr, from_menu=True))
                 paths.write_json(paths.LEARN_PATH, learn[0])
                 if not visible:
-                    message[:] = ["Aabn din vault i spillet, og klik paa feltet i videoen", time.time() + 10]
+                    message[:] = ["Åbn din vault i spillet, og klik på feltet i videoen", time.time() + 10]
             elif learn[0] and learn[0]["until"] < now:   # ingen klik i tide
                 was_menu = learn[0].get("from_menu")
                 set_learn(None)
@@ -711,7 +723,7 @@ def main():
             visible = want
             set_visible(visible)
         if not visible:
-            time.sleep(0.05)
+            time.sleep(0.02)
             continue
 
         f, fid = (recog.last_vault_frame, last_id) if frozen else (capture.frame, capture.frame_id)
@@ -738,8 +750,13 @@ def main():
             else:
                 for (x, y, w, h) in keep:
                     pygame.draw.rect(screen, green, (int(x * s), int(y * s), int(w * s), int(h * s)), 3)
-            if time.time() - learn_tiles[1] > 0.3:      # felternes pladser (til klik og gul markering)
-                learn_tiles[:] = [R.find_tiles(f, x_range=(0, fw)), time.time()]
+            # felternes pladser (til klik og gul markering). Findes af genkendelsen, saa videoen ikke hakker
+            if frozen:
+                if time.time() - learn_tiles[1] > 0.3:
+                    learn_tiles[:] = [R.find_tiles(f, x_range=(0, fw)), time.time()]
+                    remember(learn_tiles[0])
+            elif recog.all_tiles[1] != learn_tiles[1]:
+                learn_tiles[:] = recog.all_tiles
                 remember(learn_tiles[0])
             if learn[0]:
                 for (x, y, w, h) in learn_tiles[0]:
@@ -783,7 +800,7 @@ def main():
                 pygame.draw.rect(screen, (214, 242, 74), LEARN_BTN, 2, border_radius=6)
                 screen.blit(learn_lbl, learn_lbl.get_rect(center=LEARN_BTN.center))
             if show_fps:
-                txt = ("v" + paths.version() + "   %d fps   (optagelse %d fps, %s)   GEM: %d     Klik paa felt = ret   "
+                txt = ("v" + paths.version() + "   %d fps   (optagelse %d fps, %s)   GEM: %d     Klik på felt = ret   "
                        "G = sortér  S = sets  E = menu  F = fps  Q = luk") % (fps, capture.cap_fps, capture.backend, len(keep))
                 img = font.render(txt, True, (255, 255, 255), (0, 0, 0))
                 screen.blit(img, (10, 10))
