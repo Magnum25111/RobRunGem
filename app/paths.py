@@ -27,12 +27,21 @@ def script_cmd(name):
     return [sys.executable.replace("python.exe", "pythonw.exe"), path]
 
 
+_version = None
+
+
 def version():
-    try:
-        import json
-        return json.load(open(os.path.join(ROOT, "version.json"), encoding="utf-8"))["version"]
-    except Exception:
-        return "udvikling"
+    """Versionsnummeret. Huskes, for videoen spoerger ved hvert billede."""
+    global _version
+    if _version is None:
+        _version = (read_json(os.path.join(ROOT, "version.json")) or {}).get("version") or "udvikling"
+    return _version
+
+
+def screens():
+    """Adgang til skaermene. mss har skiftet navn paa sin klasse, saa baade gamle og nye versioner virker."""
+    import mss
+    return mss.MSS() if hasattr(mss, "MSS") else mss.mss()
 
 
 def pick_monitors(mons, cfg):
@@ -53,12 +62,11 @@ def window_pos(dx=120, dy=60):
     """'+x+y' paa programmets skaerm (den anden skaerm), saa vinduer aldrig aabner bag spillet."""
     try:
         import json
-        import mss
         try:
             cfg = json.load(open(CONFIG_PATH, encoding="utf-8"))
         except Exception:
             cfg = {}
-        with mss.mss() as s:
+        with screens() as s:
             _, win = pick_monitors(s.monitors, cfg)
         return "+%d+%d" % (win["left"] + dx, win["top"] + dy)
     except Exception:

@@ -23,7 +23,7 @@ try:
     import menu, sync, item_dialog, sort_view  # noqa: F401,E401
     lines.append("menu/deling ok, kilde: %s" % (sync.source()[0],))
     lines.append("genkender ok: %d items, %d felter i tomt billede" % (len(rec.items), len(R.find_tiles(img))))
-    with mss.mss() as s:
+    with menu.paths.screens() as s:
         lines.append("skaerme: %d" % (len(s.monitors) - 1))
 except Exception:
     ok = False

@@ -19,6 +19,11 @@ FINE_THR = 0.80
 WIKI_SCALE_1080P = 0.5   # ROB RUN Wiki-ikoner (128 px) ved 1080p
 
 
+# Farven i bunden af et felt i spillet (BGR). Toppen er altid moerkegraa.
+RARITY_BGR = {"Common": (88, 90, 90), "Uncommon": (38, 110, 47), "Epic": (138, 57, 116),
+              "Legendary": (28, 150, 179), "Exotic": (42, 42, 143)}
+
+
 def _hist(bgr, mask):
     hsv = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)
     h = cv2.calcHist([hsv], [0, 1, 2], mask, [12, 4, 4], [0, 180, 0, 256, 0, 256])
@@ -97,8 +102,12 @@ def remove_user_icon(fn):
 
 
 class Recognizer:
-    def __init__(self, data_dir=DATA, enabled_sets=None):
+    def __init__(self, data_dir=DATA, enabled_sets=None, only_keep=False):
+        """only_keep: genkend kun collectables og egne ikoner (live-programmet). Så læses de ca. 370
+        wiki-ikoner slet ikke, og programmet starter hurtigere."""
+        self.only_keep = only_keep
         self.db = load_db(data_dir)
+        self._item_sets = {it["slug"]: it["sets"] for it in self.db["items"]}
         self.sets = {s["id"]: s for s in self.db["sets"]}
         if enabled_sets is None:
             enabled_sets = list(self.sets)
@@ -143,7 +152,7 @@ class Recognizer:
         for it in self.db["items"]:
             it["action"] = self.actions.get(it["icon"], {}).get("action", "sell")
         wdir = os.path.join(data_dir, "wiki_icons")
-        for wid, a in self.actions.items():
+        for wid, a in ({} if only_keep else self.actions).items():
             if wid in coll_icons:
                 continue
             ic = cv2.imread(os.path.join(wdir, a["icon"]), cv2.IMREAD_UNCHANGED)
@@ -158,8 +167,7 @@ class Recognizer:
         self._cache_h = None
 
     def item_sets(self, slug):
-        it = next((i for i in self.db["items"] if i["slug"] == slug), None)
-        return it["sets"] if it else []
+        return self._item_sets.get(slug, [])
 
     def set_label(self, sid):
         s = self.sets[sid]
@@ -267,8 +275,8 @@ class Recognizer:
             for it, ft, fm, st, sm in self.tpl:
                 if ft.shape[0] <= ch + 8 * sc and ft.shape[1] <= cw + 8 * sc:
                     groups.append([(it, ft, fm)])
-                    screen.append((len(groups) - 1, ft, fm))
-            for it, ic, _ in ([] if getattr(self, "only_keep", False) else self._wiki_prepared()):
+                    screen.append((len(groups) - 1, ft, fm, it.get("rarity")))
+            for it, ic, _ in ([] if self.only_keep else self._wiki_prepared()):
                 fit = min((cw - 8 * sc) / ic.shape[1], (ch - 8 * sc) / ic.shape[0])
                 g = []
                 for k in (0.62, 0.70, 0.76, 0.80, 0.84, 0.87, 0.90, 0.94):
@@ -281,13 +289,19 @@ class Recognizer:
                 groups.append(g)
                 for k_i in (1, 4, 6):   # forsortér kun med 3 størrelser
                     if k_i < len(g):
-                        screen.append((len(groups) - 1, g[k_i][1], g[k_i][2]))
+                        screen.append((len(groups) - 1, g[k_i][1], g[k_i][2], None))
             small = []
-            for gi, ft, fm in screen:
-                comp = ft.copy()
-                comp[fm == 0] = 45
-                gimg = cv2.cvtColor(comp, cv2.COLOR_BGR2GRAY)
-                small.append((gi, cv2.resize(gimg, None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA)))
+            for gi, ft, fm, rarity in screen:
+                backs = [np.full_like(ft, 45)]
+                if rarity in RARITY_BGR:
+                    # moerke ikoner paa en lys (fx guld) baggrund ligner ikke sig selv paa graat: proev ogsaa
+                    # med feltets rigtige farveovergang bag ikonet, som ligger midt i feltet
+                    t = ((np.arange(ft.shape[0]) + max(0.0, (ch - ft.shape[0]) / 2)) / ch)[:, None, None] ** 1.3
+                    row = TILE_GREY * (1 - t) + np.array(RARITY_BGR[rarity]) * t
+                    backs.append(np.broadcast_to(row, ft.shape).astype(np.uint8))
+                for back in backs:
+                    gimg = cv2.cvtColor(np.where(fm[:, :, None] > 0, ft, back), cv2.COLOR_BGR2GRAY)
+                    small.append((gi, cv2.resize(gimg, None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA)))
             self._classes[c] = (groups, small)
             return self._classes[c]
 
@@ -308,23 +322,39 @@ class Recognizer:
         gscore = {}
         for gi, g in small:
             if g.shape[0] <= gs.shape[0] and g.shape[1] <= gs.shape[1]:
-                v = cv2.matchTemplate(gs, g, cv2.TM_CCOEFF_NORMED).max()
-                if v > gscore.get(gi, -1):
-                    gscore[gi] = v
+                _, v, _, at = cv2.minMaxLoc(cv2.matchTemplate(gs, g, cv2.TM_CCOEFF_NORMED))
+                if v > gscore.get(gi, (-1,))[0]:
+                    gscore[gi] = (v, at)
         best = None
-        for gi in sorted(gscore, key=lambda k: -gscore[k])[:top]:
+        best_grey = 0.0
+        for n, gi in enumerate(sorted(gscore, key=lambda k: -gscore[k][0])[:top]):
+            grey = gscore[gi][0]
+            # Det rigtige item ligger foerst i forsorteringen (>= 0,69 i alle tests). Stop derfor, naar der er
+            # et sikkert svar, og resten ligner klart mindre, eller naar intet ligner.
+            if (best and best["score"] >= 0.88 and grey < best_grey - 0.15) or (n >= 3 and grey < 0.4):
+                break
             for it, ft, fm in groups[gi]:
-                if ft.shape[0] > crop.shape[0] or ft.shape[1] > crop.shape[1]:
+                fh, fw = ft.shape[:2]
+                if fh > crop.shape[0] or fw > crop.shape[1]:
                     continue
+                wx, wy, ex, ey = 0, 0, crop.shape[1], crop.shape[0]
+                if len(groups[gi]) == 1:
+                    # forsorteringen har fundet stedet paa halv oploesning: led kun lige omkring det
+                    ax, ay = gscore[gi][1]
+                    wx, wy = max(0, 2 * ax - 3), max(0, 2 * ay - 3)
+                    ex, ey = min(ex, 2 * ax + 5 + fw), min(ey, 2 * ay + 5 + fh)
+                    if ex - wx < fw or ey - wy < fh:
+                        wx, wy, ex, ey = 0, 0, crop.shape[1], crop.shape[0]
                 mx, loc = -1, (0, 0)
                 for cc in crops:
-                    r = cv2.matchTemplate(cc, ft, cv2.TM_CCOEFF_NORMED, mask=fm)
+                    r = cv2.matchTemplate(cc[wy:ey, wx:ex], ft, cv2.TM_CCOEFF_NORMED, mask=fm)
                     r[~np.isfinite(r)] = -1
                     _, m2, _, l2 = cv2.minMaxLoc(r)
                     if m2 > mx:
-                        mx, loc = m2, l2
+                        mx, loc = m2, (l2[0] + wx, l2[1] + wy)
                 rank = mx + (0.03 if it.get("_user") else 0.0)
                 if mx >= FINE_THR and (best is None or rank > best["_rank"]):
+                    best_grey = grey
                     best = {"slug": it["slug"], "name": it["name"], "score": float(mx), "_rank": rank,
                             "box": (x0 + loc[0], y0 + loc[1], ft.shape[1], ft.shape[0]),
                             "action": it.get("action", "sell")}
@@ -437,25 +467,31 @@ def find_tiles(img, x_range=None, sc=None):
     x0 = x_range[0]
     reg = img[:, x_range[0]:x_range[1]]
     g = cv2.inRange(reg, (TILE_GREY - 2,) * 3, (TILE_GREY + 2,) * 3)        # 255 = helt ensfarvet grå
-    edge = cv2.bitwise_and(g, cv2.bitwise_not(np.vstack([np.zeros((1, g.shape[1]), np.uint8), g[:-1]])))
-    edge[0] = 0
-    n, lab, stats, _ = cv2.connectedComponentsWithStats(edge, connectivity=4)
+    edge = np.zeros_like(g)
+    cv2.bitwise_and(g[1:], cv2.bitwise_not(g[:-1]), dst=edge[1:])
     minw = int(50 * sc)
+    # kun de faa raekker, hvor der er kanter nok til et felt (og deres naboer), behoever at blive undersoegt
+    busy = cv2.reduce(edge, 1, cv2.REDUCE_SUM, dtype=cv2.CV_32S).ravel() >= 255 * (minw // 2)
+    rows = np.flatnonzero(np.convolve(busy, np.ones(5), "same") > 0)
+    if not len(rows):
+        return []
+    gap = np.flatnonzero(np.diff(rows) > 1) + 1            # raekker, der ikke er naboer, maa ikke haenge sammen
+    pick = np.insert(rows, gap, -1)
+    part = edge[pick]
+    part[pick < 0] = 0
+    n, _, stats, _ = cv2.connectedComponentsWithStats(part, connectivity=4)
     tiles = []
-    im = None
     for i in range(1, n):
-        a, y, bw, bh = stats[i, 0], stats[i, 1], stats[i, 2], stats[i, 3]
+        a, y, bw, bh = stats[i, 0], pick[stats[i, 1]], stats[i, 2], stats[i, 3]
         if bw < minw or bh > 2:
             continue
         a += x0
         b = a + bw - 1
-        if im is None:
-            im = img.astype(np.int16) if img.dtype != np.int16 else img
         # find bunden: følg venstre og højre kant nedad til farven springer
         h = 0
         cols = []
         for cx in (a, a + 1, b - 1, b):
-            col = im[y:min(H, y + int(320 * sc)), cx]
+            col = img[y:min(H, y + int(320 * sc)), cx].astype(np.int16)
             d = np.abs(np.diff(col, axis=0)).sum(1)
             jumps = np.where(d > 12)[0]
             h = max(h, (jumps[0] + 1) if len(jumps) else len(col))
@@ -486,6 +522,9 @@ def tile_from_grid(img, fx, fy, tiles, sc=None):
         return None
     H, W = img.shape[:2]
     sc = sc or H / 1080.0
+    if abs(W / H - 16 / 9) < 0.02 and not any(l * sc <= fx < r * sc and 186 * sc <= fy < 880 * sc
+                                              for l, r in ((604, 1080), (1109, 1585))):
+        return None               # uden for beholderen og tasken er der ingen felter at regne ud
     p, cw, ch = 76 * sc, int(round(68 * sc)), int(round(74 * sc))
     ref = min(tiles, key=lambda t: abs(t[0] + t[2] / 2 - fx) + abs(t[1] + t[3] / 2 - fy))
     if abs(ref[0] + ref[2] / 2 - fx) > 700 * sc:      # for langt vaek: nok et andet panel

@@ -70,7 +70,11 @@ def load_cfg():
 
 
 def save_cfg(cfg):
-    paths.write_json(paths.CONFIG_PATH, cfg, indent=2)
+    """Gemmer de valgte sets. Resten af indstillingerne ejes af videoen og kan vaere aendret, siden menuen
+    blev aabnet (fx sortering med tast G), saa de laeses igen i stedet for at blive skrevet tilbage."""
+    cur = load_cfg()
+    cur["disabled_sets"] = cfg.get("disabled_sets", [])
+    paths.write_json(paths.CONFIG_PATH, cur, indent=2)
 
 
 class Icons:
@@ -596,7 +600,7 @@ class Menu:
         label(c, "Udgiver (kun den, der laver rettelser til alle)", 12, True).pack(anchor="w")
         repo, _ = sync.source()
         if not repo:
-            label(c, "Deling virker kun i den installerede version (Setup.exe).", 10, fg=MUTED).pack(anchor="w", pady=4)
+            label(c, "Deling virker kun i den udgave, der er hentet fra GitHub (RobRunGem.zip).", 10, fg=MUTED).pack(anchor="w", pady=4)
             return
         if not sync.publisher_token():
             label(c, "Lav en udgiver-nøgle på GitHub (som læse-nøglen, men med Contents: Read and write), "
@@ -845,6 +849,13 @@ class SetDialog(Dialog):
         extra = ("Slet set", self.delete) if st else None
         self.buttons("Gem", self.ok, extra)
 
+    def forget_disabled(self, sid):
+        """Et nyt set kan faa samme nummer som et, der er slettet, og maa ikke arve dets fravalg."""
+        off = self.menu.cfg.get("disabled_sets", [])
+        if sid in off:
+            self.menu.cfg["disabled_sets"] = [i for i in off if i != sid]
+            save_cfg(self.menu.cfg)
+
     def kind_changed(self):
         default = {"Basis": 50000, "Rare": 150000, "Unique": 500000}[self.kind.get()]
         if self.value.get().strip() in ("", "50000", "150000", "500000"):
@@ -873,6 +884,7 @@ class SetDialog(Dialog):
         if st is None:
             st = {"id": max([s["id"] for s in self.db["sets"]] + [-1]) + 1, "items": []}
             self.db["sets"].append(st)
+            self.forget_disabled(st["id"])
         rev = {k: c for c, k in CRATES}
         st["name"], st["crate"], st["crate_value"] = name, rev[self.kind.get()], value
         old = [e["slug"] for e in st["items"] if e["slug"] in chosen]
@@ -884,6 +896,7 @@ class SetDialog(Dialog):
     def delete(self):
         if messagebox.askyesno("Slet set", "Slet sættet?\n%s" % self.st["name"], parent=self):
             self.db["sets"] = [s for s in self.db["sets"] if s is not self.st]
+            self.forget_disabled(self.st["id"])
             self.menu.save("Set slettet.")
             self.destroy()
             self.menu.show(self.menu.page)

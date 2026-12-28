@@ -110,7 +110,7 @@ def check(force=False):
     shutil.rmtree(work, ignore_errors=True)
     with zipfile.ZipFile(io.BytesIO(z)) as zf:
         for n in zf.namelist():           # kun forventede filer, ingen stier udenfor mappen
-            if n.startswith("/") or ".." in n.split("/") or not (n == "collections.json" or n.startswith("ikoner/")):
+            if n.startswith("/") or "\\" in n or ":" in n or ".." in n.split("/") or not (n == "collections.json" or n.startswith("ikoner/")):
                 continue
             dest = os.path.join(work, *n.split("/"))
             os.makedirs(os.path.dirname(dest), exist_ok=True)
